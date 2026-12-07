@@ -10,7 +10,7 @@ import { PageHeader, Tag } from "@/components/ui";
 import { COLLABORATION, type BuddyCard, type BuddyMatchView, type BuddyProfileView } from "@/lib/buddy-types";
 import type { BuddyCollaboration } from "@/lib/db";
 
-type Deck = { profiles: BuddyCard[]; own: BuddyProfileView | null; matches: BuddyMatchView[]; account: { name: string; year: number; email: string } };
+type Deck = { profiles: BuddyCard[]; own: BuddyProfileView | null; matches: BuddyMatchView[]; resettable: number; account: { name: string; year: number; email: string } };
 type Filters = { year: string; group: string; skills: string[]; collaboration: string };
 const EMPTY_FILTERS: Filters = { year: "", group: "", skills: [], collaboration: "" };
 type Choice = "pass" | "like";
@@ -172,6 +172,18 @@ export default function MatchPage() {
     finally { locked.current = false; setSaving(false); }
   }
 
+  async function resetDeck() {
+    if (locked.current) return;
+    locked.current = true;
+    setSaving(true); setError("");
+    try {
+      await mutate("DELETE", { action: "resetDeck" });
+      setDeck(await fetchDeck());
+      notify("Профайлууд дахин харагдана.");
+    } catch (err) { failed(err); }
+    finally { locked.current = false; setSaving(false); }
+  }
+
   async function remove() {
     if (!confirm || locked.current) return;
     locked.current = true;
@@ -262,7 +274,13 @@ export default function MatchPage() {
             <button type="button" disabled={!!decision} onClick={() => choose("pass", card)} aria-label="Алгасах"><Icon name="close" />Алгасах</button>
             <button type="button" disabled={!!decision} onClick={() => choose("like", card)} aria-label="Сонирхсон"><Icon name="heart" />Сонирхсон</button>
           </div>}
-        </div> : <div className="portal-panel p-5 text-sm text-(--muted)">{activeFilters.length ? "Шүүлтүүрт тохирох шинэ профайл алга." : "Үзэх шинэ профайл алга."}</div>}
+        </div> : <div className="portal-panel space-y-3 p-5 text-sm text-(--muted)">
+          <p>{activeFilters.length ? "Шүүлтүүрт тохирох шинэ профайл алга." : "Үзэх шинэ профайл алга."}</p>
+          {deck.own && deck.resettable > 0 && <>
+            <p>Өмнө алгассан болон хариу ирээгүй {deck.resettable} профайлыг дахин үзэх боломжтой.</p>
+            <button className="portal-primary-button" type="button" disabled={saving} onClick={resetDeck}>Дахин эхлүүлэх</button>
+          </>}
+        </div>}
       </> : <section className="buddy-match-grid">
         {!deck.matches.length && <p className="portal-panel p-5 text-sm text-(--muted)">Харилцан сонирхсон профайл энд харагдана.</p>}
         {deck.matches.map((match) => <article className="portal-panel buddy-card" key={match.id}>

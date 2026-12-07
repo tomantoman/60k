@@ -1,35 +1,32 @@
 import type { Metadata } from "next";
-import { ListContainer, ListRow, PageHeader, Tag } from "@/components/ui";
+import Link from "next/link";
+import { Icon } from "@/components/icon";
+import { PageHeader, Tag } from "@/components/ui";
 import { getProfessors } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "Багш нарын мэдээлэл" };
 
-// Rules: this section only describes how professors teach. Do not add ratings or reviews.
 export default async function ProfessorsPage() {
   const professors = await getProfessors();
   return (
     <>
-      <PageHeader
-        title="Багш нарын мэдээлэл"
-        subtitle={`Мэдээллийн системийн менежментийн тэнхимийн ${professors.length} багш (InfoSys).`}
-      />
-      <ListContainer>
-        {professors.map((p) => (
-          <ListRow key={p.id} href={`/professors/${p.id}`}>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-semibold text-ufe-blue dark:text-white">{p.name}</h2>
-                <Tag>{p.title}</Tag>
-              </div>
-              <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">{p.teachingStyle.format}</p>
+      <PageHeader title="Багш нар" subtitle="Мэдээллийн системийн менежментийн тэнхим" />
+      <div className="portal-card-grid">
+        {professors.map((professor) => (
+          <Link key={professor.id} href={`/professors/${professor.id}`} className="portal-panel portal-tile">
+            <div className="flex items-center gap-3">
+              <span className="portal-avatar" aria-hidden="true">{professor.name.charAt(0)}</span>
+              <h2 className="min-w-0 flex-1 font-bold">{professor.name}</h2>
+              <Icon name="arrow" className="size-4 shrink-0" />
             </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-3 text-xs text-zinc-500">
-              <span>{p.email}</span>
-              {p.office && <span className="rounded bg-black/[.05] px-2 py-0.5 font-mono dark:bg-white/[.1]">Өрөө: {p.office}</span>}
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              <Tag>{professor.title}</Tag>
+              {professor.office && <Tag>Өрөө {professor.office}</Tag>}
             </div>
-          </ListRow>
+            <p className="mt-3 flex items-center gap-1.5 break-all text-xs text-(--muted)"><Icon name="mail" className="size-4 shrink-0" />{professor.email}</p>
+          </Link>
         ))}
-      </ListContainer>
+      </div>
     </>
   );
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { Card, PageHeader, SEMESTER_LABEL, Section, SupportCell, Tag } from "@/components/ui";
 import { getCourse, getCourses, getMentorsForCourse, getProfessorsByIds } from "@/lib/queries";
 
@@ -8,7 +9,15 @@ export async function generateStaticParams() {
   return courses.map((c) => ({ courseId: c.id }));
 }
 
-export default async function CoursePage({ params }: PageProps<"/courses/[courseId]">) {
+export default function CoursePage({ params }: PageProps<"/courses/[courseId]">) {
+  return (
+    <Suspense fallback={<p role="status" className="text-sm text-(--muted)">Ачааллаж байна…</p>}>
+      <CourseDetails params={params} />
+    </Suspense>
+  );
+}
+
+async function CourseDetails({ params }: Pick<PageProps<"/courses/[courseId]">, "params">) {
   const { courseId } = await params;
   const course = await getCourse(courseId);
   if (!course) notFound();

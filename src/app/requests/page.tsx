@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PageHeader } from "@/components/ui";
 import { useEffect, useState } from "react";
 import type { HelpRequest, RequestStatus, SessionUser } from "@/lib/db";
 
@@ -76,7 +77,7 @@ export default function RequestsPage() {
 
   if (!user) {
     return (
-      <div className="rounded-lg border border-black/10 bg-surface p-6 text-sm dark:border-white/15">
+      <div className="portal-panel p-6 text-sm">
         <p className="mb-3 font-medium">
           Хүсэлтүүд нь хувийн мэдээлэл тул зөвхөн нэвтэрсэн хэрэглэгч өөрийн хүсэлтийг харна.
         </p>
@@ -90,13 +91,8 @@ export default function RequestsPage() {
   const visibleRequests = filter === "all" ? requests : requests.filter((r) => r.status === filter);
 
   return (
-    <div className="space-y-6">
-      <div className="border-b border-black/10 pb-4 dark:border-white/15">
-        <h1 className="text-2xl font-bold text-ufe-blue dark:text-white">Миний хүсэлтүүд</h1>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          Зөвхөн танд хамаарах хүсэлтүүд, хариу болон динамик үнэлгээний систем.
-        </p>
-      </div>
+    <div className="portal-enter space-y-6">
+      <PageHeader title="Миний хүсэлтүүд" />
 
       {/* Filter tabs */}
       <div className="flex flex-wrap gap-2">
@@ -111,6 +107,7 @@ export default function RequestsPage() {
           <button
             key={key}
             type="button"
+            aria-pressed={filter === key}
             onClick={() => setFilter(key)}
             className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
               filter === key
@@ -133,7 +130,7 @@ export default function RequestsPage() {
           )}
         </div>
       ) : (
-        <div className="divide-y divide-black/10 rounded-lg border border-black/10 bg-surface dark:divide-white/10 dark:border-white/15">
+        <div className="portal-panel divide-y divide-(--line)">
           {visibleRequests.map((r) => {
             const st = STATUS_LABEL[r.status];
             const canManage =

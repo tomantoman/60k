@@ -1,4 +1,4 @@
-# UniHub (hackathon prototype)
+# ISM Portal (hackathon prototype)
 
 A student platform with five modules:
 
@@ -33,3 +33,6 @@ intended for a single server process.
 - `src/app/<module>/page.tsx`: list pages; `src/app/<module>/[id]/page.tsx`: detail pages
 
 Search for `TODO` to find the open work.
+
+Portal photography from Pexels: [Ludovic Delot](https://www.pexels.com/photo/a-group-of-students-sitting-in-a-library-and-studying-16420458/)
+and [fauxels](https://www.pexels.com/photo/group-of-people-sitting-indoors-3184319/).

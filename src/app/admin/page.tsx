@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PageHeader } from "@/components/ui";
 import { useEffect, useState } from "react";
 import type { SessionUser } from "@/lib/db";
 
@@ -59,7 +60,7 @@ export default function AdminPage() {
 
   if (me?.role !== "admin") {
     return (
-      <div className="rounded-lg border border-black/10 bg-surface p-6 text-sm dark:border-white/15">
+      <div className="portal-panel p-6 text-sm">
         Зөвхөн Админ эрхтэй хэрэглэгч энэ хуудсанд хандах боломжтой.{" "}
         <Link href="/login" className="text-ufe-blue underline">
           Админаар нэвтрэх
@@ -71,13 +72,8 @@ export default function AdminPage() {
   const pending = users.filter((u) => u.buddyStatus === "pending");
 
   return (
-    <div className="space-y-6">
-      <div className="border-b border-black/10 pb-4 dark:border-white/15">
-        <h1 className="text-2xl font-bold text-ufe-blue dark:text-white">Админ самбар</h1>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          Оюутнуудын Buddy болох хүсэлтийг зөвшөөрөх, системийн ерөнхий хяналт.
-        </p>
-      </div>
+    <div className="portal-enter space-y-6">
+      <PageHeader title="Админ самбар" />
 
       {stats && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -109,7 +105,7 @@ export default function AdminPage() {
         {pending.length === 0 ? (
           <p className="text-sm text-zinc-500">Хүлээгдэж буй хүсэлт алга.</p>
         ) : (
-          <div className="divide-y divide-black/10 rounded-lg border border-black/10 bg-surface dark:divide-white/10 dark:border-white/15">
+          <div className="portal-panel divide-y divide-(--line)">
             {pending.map((u) => (
               <div key={u.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>

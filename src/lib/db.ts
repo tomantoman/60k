@@ -366,7 +366,7 @@ function cloneInitial(): DbSchema {
   return JSON.parse(JSON.stringify(INITIAL_DB)) as DbSchema;
 }
 
-async function loadDb(): Promise<DbSchema> {
+export async function readPersistedDb(): Promise<DbSchema> {
   try {
     const raw = await fs.readFile(DB_PATH, "utf8");
     const parsed = JSON.parse(raw) as Partial<DbSchema>;
@@ -381,7 +381,7 @@ async function loadDb(): Promise<DbSchema> {
 }
 
 export function readDb() {
-  loadedDb ??= loadDb().catch((error) => {
+  loadedDb ??= readPersistedDb().catch((error) => {
     loadedDb = undefined;
     throw error;
   });

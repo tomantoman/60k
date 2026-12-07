@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PageHeader } from "@/components/ui";
 import { useEffect, useState } from "react";
 import type { SessionUser, StudyProfile } from "@/lib/db";
 
@@ -71,14 +72,9 @@ export default function MatchPage() {
   const filtered = courseFilter === "ALL" ? profiles : profiles.filter((p) => p.courses.includes(courseFilter));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-4 dark:border-white/15">
-        <div>
-          <h1 className="text-2xl font-bold text-ufe-blue dark:text-white">Хамт суралцах (Study Match)</h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Ижил нас, курс болон ижил хичээл үзэж буй оюутнуудтай хамт суралцах баг бүрдүүлээрэй.
-          </p>
-        </div>
+    <div className="portal-enter space-y-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <PageHeader title="Хамт суралцах" />
         {user ? (
           <button
             type="button"
@@ -97,7 +93,7 @@ export default function MatchPage() {
       {showForm && user && (
         <form
           onSubmit={registerProfile}
-          className="space-y-3 rounded-lg border border-ufe-blue/25 bg-surface p-4 dark:border-white/15"
+          className="space-y-3 portal-panel p-4"
         >
           <h2 className="text-sm font-bold text-ufe-blue dark:text-white">Суралцах профайл үүсгэх</h2>
           <div className="grid gap-3 sm:grid-cols-3">
@@ -154,7 +150,7 @@ export default function MatchPage() {
         ))}
       </div>
 
-      <div className="divide-y divide-black/10 rounded-lg border border-black/10 bg-surface dark:divide-white/10 dark:border-white/15">
+      <div className="portal-panel divide-y divide-(--line)">
         {filtered.map((p) => (
           <div key={p.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">

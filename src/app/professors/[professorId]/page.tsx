@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { Card, PageHeader, Section, Tag } from "@/components/ui";
 import { getCoursesByIds, getProfessor, getProfessors } from "@/lib/queries";
 
@@ -9,7 +10,15 @@ export async function generateStaticParams() {
 }
 
 // Rules: descriptive information only. No ratings, scores or reviews.
-export default async function ProfessorPage({ params }: PageProps<"/professors/[professorId]">) {
+export default function ProfessorPage({ params }: PageProps<"/professors/[professorId]">) {
+  return (
+    <Suspense fallback={<p role="status" className="text-sm text-(--muted)">Ачааллаж байна…</p>}>
+      <ProfessorDetails params={params} />
+    </Suspense>
+  );
+}
+
+async function ProfessorDetails({ params }: Pick<PageProps<"/professors/[professorId]">, "params">) {
   const { professorId } = await params;
   const prof = await getProfessor(professorId);
   if (!prof) notFound();

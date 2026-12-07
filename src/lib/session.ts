@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import type { NextResponse } from "next/server";
-import { readDb, stripPassword, writeDb } from "./db";
+import { readDb, readPersistedDb, stripPassword, writeDb } from "./db";
 
 const COOKIE_NAME = "ufe_ism_session";
 const MAX_AGE = 7 * 24 * 60 * 60;
@@ -17,7 +17,7 @@ async function readToken() {
 export async function getSessionFromCookie() {
   const token = await readToken();
   if (!token) return null;
-  const db = await readDb();
+  const db = await readPersistedDb();
   const session = db.sessions[digest(token)];
   if (!session || session.expiresAt <= Date.now()) return null;
   const user = db.users.find((account) => account.id === session.userId);

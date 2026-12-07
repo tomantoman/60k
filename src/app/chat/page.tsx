@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PageHeader } from "@/components/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { ChatMessage, SessionUser, UserRole } from "@/lib/db";
 
@@ -128,7 +129,7 @@ export default function ChatPage() {
 
   if (!user) {
     return (
-      <div className="rounded-lg border border-black/10 bg-surface p-6 text-sm dark:border-white/15">
+      <div className="portal-panel p-6 text-sm">
         <p className="mb-3 font-medium">Чат болон бүлгийн хэлэлцүүлэг зөвхөн нэвтэрсэн хэрэглэгчдэд харагдана.</p>
         <Link href="/login" className="inline-block rounded-md bg-ufe-blue px-4 py-2 text-xs font-semibold text-white">
           Нэвтрэх
@@ -144,16 +145,11 @@ export default function ChatPage() {
 
   return (
     <div className="space-y-4">
-      <div className="border-b border-black/10 pb-4 dark:border-white/15">
-        <h1 className="text-2xl font-bold text-ufe-blue dark:text-white">Чат & Бүлэг</h1>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          Хичээлийн бүлгийн хэлэлцүүлэг болон хувийн ганцаарчилсан чат.
-        </p>
-      </div>
+      <PageHeader title="Чат & бүлэг" />
 
       <div className="grid gap-4 lg:grid-cols-[270px_1fr]">
         {/* Channels & New DM sidebar */}
-        <div className="space-y-4 rounded-lg border border-black/10 bg-surface p-3 dark:border-white/15">
+        <div className="portal-panel space-y-4 p-3">
           <div>
             <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase text-zinc-500">Хичээлийн бүлгүүд</p>
             <ul className="space-y-1">
@@ -228,7 +224,7 @@ export default function ChatPage() {
         </div>
 
         {/* Chat window */}
-        <div className="flex h-[520px] flex-col rounded-lg border border-black/10 bg-surface dark:border-white/15">
+        <div className="portal-panel flex h-[520px] flex-col">
           <div className="border-b border-black/10 px-4 py-3 text-sm font-semibold text-ufe-blue dark:border-white/10 dark:text-white">
             {activeTitle}
           </div>

@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { Icon } from "@/components/icon";
+import { PortalHero } from "@/components/portal-hero";
+import { Tag } from "@/components/ui";
 import { useEffect, useState } from "react";
 import type { InternshipListing, SessionUser } from "@/lib/db";
 
@@ -57,13 +60,8 @@ export default function InternshipsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="border-b border-black/10 pb-4 dark:border-white/15">
-        <h1 className="text-2xl font-bold text-ufe-blue dark:text-white">Дадлага</h1>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          Buddy оюутнууд бусдад тусалж цуглуулсан үнэлгээн дээрээ тулгуурлан дадлагад хамрагдах боломжтой.
-        </p>
-      </div>
+    <div className="portal-enter space-y-5">
+      <PortalHero title="Дадлага" photo="/internship-team.jpg" summary="Buddy оюутнуудад нээлттэй ажлын туршлага." />
 
       {user?.role === "buddy" ? (
         <div className="rounded-lg border border-ufe-blue/25 bg-ufe-blue/5 p-4 text-sm dark:border-white/15 dark:bg-white/5">
@@ -71,42 +69,33 @@ export default function InternshipsPage() {
         </div>
       ) : (
         <div className="rounded-lg border border-dashed border-black/20 p-4 text-xs text-zinc-600 dark:border-white/20 dark:text-zinc-400">
-          Дадлагад хүсэлт илгээхийн тулд баталгаажсан <strong>Buddy</strong> эрхтэй байх шаардлагатай.{" "}
+          Зөвхөн баталгаажсан Buddy хүсэлт илгээнэ.{" "}
           <Link href="/mentors" className="text-ufe-blue underline dark:text-blue-300">
             Buddy болох хүсэлт илгээх →
           </Link>
         </div>
       )}
 
-      {msg && <p className="text-xs font-medium text-ufe-blue dark:text-ufe-yellow">{msg}</p>}
+      {msg && <p role="status" className="text-xs font-medium text-ufe-blue dark:text-ufe-yellow">{msg}</p>}
 
-      <div className="divide-y divide-black/10 rounded-lg border border-black/10 bg-surface dark:divide-white/10 dark:border-white/15">
+      <div className="portal-card-grid">
         {internships.map((item) => {
           const applied = user ? item.applicants.includes(user.email.toLowerCase()) : false;
           const eligible = user?.role === "buddy" && myRating >= item.minRating;
 
           return (
-            <div key={item.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-semibold text-ufe-blue dark:text-white">{item.role}</h2>
-                  <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
-                    Шаардлага: ★ {item.minRating}+
-                  </span>
-                </div>
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                  {item.company} · {item.location} · {item.paid ? "Цалинтай" : "Цалингүй"}
-                </p>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {item.skills.map((s) => (
-                    <span key={s} className="rounded bg-ufe-blue/10 px-2 py-0.5 text-xs text-ufe-blue dark:bg-white/10 dark:text-blue-200">
-                      {s}
-                    </span>
-                  ))}
-                </div>
+            <article key={item.id} className="portal-panel portal-tile flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-2">
+                <span className="portal-glyph"><Icon name="briefcase" /></span>
+                <span className="rounded-md bg-(--pale-gold) px-2 py-1 text-xs font-semibold">★ {item.minRating}+</span>
               </div>
-
-              <div className="shrink-0">
+              <div>
+                <h2 className="font-bold">{item.role}</h2>
+                <p className="mt-0.5 text-sm text-(--muted)">{item.company}</p>
+              </div>
+              <p className="flex items-center gap-1.5 text-xs text-(--muted)"><Icon name="pin" className="size-4 shrink-0" />{item.location} · {item.paid ? "Цалинтай" : "Цалингүй"}</p>
+              <div className="flex flex-wrap gap-1.5">{item.skills.map((skill) => <Tag key={skill}>{skill}</Tag>)}</div>
+              <div className="mt-auto border-t border-(--line) pt-3">
                 {applied ? (
                   <span className="rounded-md bg-green-700 px-3 py-1.5 text-xs font-semibold text-white">
                     ✓ Хүсэлт илгээсэн
@@ -122,7 +111,7 @@ export default function InternshipsPage() {
                   </button>
                 )}
               </div>
-            </div>
+            </article>
           );
         })}
       </div>

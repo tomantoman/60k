@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PageHeader } from "@/components/ui";
 import { useEffect, useState } from "react";
 import type { ProjectReview, SessionUser, StudentProject } from "@/lib/db";
 
@@ -90,14 +91,9 @@ export default function ProjectsPage() {
   const canReview = user?.role === "professor" || user?.role === "admin";
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-4 dark:border-white/15">
-        <div>
-          <h1 className="text-2xl font-bold text-ufe-blue dark:text-white">Төслийн сан</h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Хичээлээс гадуур бодитоор хэрэгжүүлэх оюутны төслүүд ба багш нарын шүүмж, зөвлөгөө.
-          </p>
-        </div>
+    <div className="portal-enter space-y-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <PageHeader title="Төслийн сан" />
         {user ? (
           <button
             type="button"
@@ -114,7 +110,7 @@ export default function ProjectsPage() {
       </div>
 
       {showAdd && user && (
-        <form onSubmit={submitProject} className="space-y-3 rounded-lg border border-ufe-blue/25 bg-surface p-4 dark:border-white/15">
+        <form onSubmit={submitProject} className="space-y-3 portal-panel p-4">
           <h2 className="text-sm font-bold text-ufe-blue dark:text-white">Шинэ төсөл бүртгүүлэх</h2>
           <div className="grid gap-3 sm:grid-cols-3">
             <input
@@ -155,7 +151,7 @@ export default function ProjectsPage() {
         </form>
       )}
 
-      <div className="divide-y divide-black/10 rounded-lg border border-black/10 bg-surface dark:divide-white/10 dark:border-white/15">
+      <div className="portal-panel divide-y divide-(--line)">
         {projects.map((p) => (
           <div key={p.id} className="space-y-3 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { RequestButton } from "@/components/request-modal";
 import { Card, PageHeader, Section, Tag } from "@/components/ui";
 import { getBuddyRatings } from "@/lib/db";
@@ -11,7 +12,15 @@ export async function generateStaticParams() {
   return mentors.map((m) => ({ mentorId: m.id }));
 }
 
-export default async function MentorPage({ params }: PageProps<"/mentors/[mentorId]">) {
+export default function MentorPage({ params }: PageProps<"/mentors/[mentorId]">) {
+  return (
+    <Suspense fallback={<p role="status" className="text-sm text-(--muted)">Ачааллаж байна…</p>}>
+      <MentorDetails params={params} />
+    </Suspense>
+  );
+}
+
+async function MentorDetails({ params }: Pick<PageProps<"/mentors/[mentorId]">, "params">) {
   const { mentorId } = await params;
   const [mentor, ratings] = await Promise.all([getMentor(mentorId), getBuddyRatings()]);
   if (!mentor) notFound();

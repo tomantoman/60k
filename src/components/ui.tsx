@@ -11,19 +11,16 @@ export const SEMESTER_LABEL: Record<Course["semester"], string> = {
 
 export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <div className="mb-6 border-b border-ufe-blue/15 pb-4 dark:border-white/15">
-      <div className="flex items-center gap-2.5">
-        <span className="h-6 w-1.5 rounded-full bg-ufe-yellow" />
-        <h1 className="text-2xl font-bold tracking-tight text-ufe-blue dark:text-white">{title}</h1>
-      </div>
-      {subtitle && <p className="mt-1.5 pl-4 text-sm text-zinc-600 dark:text-zinc-400">{subtitle}</p>}
+    <div className="portal-page-heading portal-enter">
+      <h1>{title}</h1>
+      {subtitle && <p>{subtitle}</p>}
     </div>
   );
 }
 
 export function ListContainer({ children }: { children: ReactNode }) {
   return (
-    <div className="divide-y divide-black/10 overflow-hidden rounded-lg border border-black/10 bg-surface shadow-xs dark:divide-white/10 dark:border-white/15">
+    <div className="portal-panel divide-y divide-(--line) overflow-hidden">
       {children}
     </div>
   );
@@ -44,8 +41,7 @@ export function ListRow({ href, children }: { href?: string; children: ReactNode
 
 export function Card({ href, children }: { href?: string; children: ReactNode }) {
   const cls =
-    "block rounded-lg border border-black/10 bg-surface p-5 shadow-xs dark:border-white/15" +
-    (href ? " transition-colors hover:border-ufe-blue/40 hover:bg-ufe-blue/[.03] dark:hover:bg-white/[.05]" : "");
+    "portal-panel portal-tile";
   return href ? (
     <Link href={href} className={cls}>
       {children}
@@ -66,7 +62,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 
 export function Tag({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-block rounded bg-ufe-blue/10 px-2 py-0.5 text-xs font-medium text-ufe-blue dark:bg-ufe-yellow/15 dark:text-ufe-yellow">
+    <span className="inline-block rounded-md bg-(--pale-blue) px-2 py-0.5 text-xs font-medium text-foreground">
       {children}
     </span>
   );

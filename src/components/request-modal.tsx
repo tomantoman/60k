@@ -21,8 +21,6 @@ interface RequestButtonProps {
 export function RequestButton({ mentorId, mentorName, courses }: RequestButtonProps) {
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<SessionUser | null>(null);
-  const [fromName, setFromName] = useState("");
-  const [fromEmail, setFromEmail] = useState("");
   const [courseCode, setCourseCode] = useState(courses[0]?.code ?? "ISM221");
   const [selectedHelps, setSelectedHelps] = useState<string[]>([HELP_OPTIONS[0]]);
   const [message, setMessage] = useState("");
@@ -37,8 +35,6 @@ export function RequestButton({ mentorId, mentorName, courses }: RequestButtonPr
       .then((d: { user: SessionUser | null }) => {
         if (d.user) {
           setUser(d.user);
-          setFromName(d.user.name);
-          setFromEmail(d.user.email);
         }
       })
       .catch(() => {});
@@ -59,10 +55,7 @@ export function RequestButton({ mentorId, mentorName, courses }: RequestButtonPr
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          fromName,
-          fromEmail,
           toMentorId: mentorId,
-          toMentorName: mentorName,
           courseCode,
           helpTypes: selectedHelps,
           message,
@@ -152,35 +145,6 @@ export function RequestButton({ mentorId, mentorName, courses }: RequestButtonPr
                     Нэвтэрсэн: <strong>{user.name}</strong> ({user.email})
                   </p>
                 )}
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                      Таны нэр
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={fromName}
-                      onChange={(e) => setFromName(e.target.value)}
-                      placeholder="Б.Болд"
-                      className="w-full rounded-md border border-black/15 bg-transparent px-3 py-1.5 text-sm dark:border-white/20"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                      UFE Имэйл
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={fromEmail}
-                      onChange={(e) => setFromEmail(e.target.value)}
-                      placeholder="b25fa...@ufe.edu.mn"
-                      className="w-full rounded-md border border-black/15 bg-transparent px-3 py-1.5 text-sm dark:border-white/20"
-                    />
-                  </div>
-                </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">

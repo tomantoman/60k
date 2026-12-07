@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { cookies } from "next/headers";
+import { getSessionFromCookie } from "@/lib/session";
 import Link from "next/link";
 import { ApplyBuddyBox } from "@/components/apply-buddy-box";
 import { RequestButton } from "@/components/request-modal";
 import { ListContainer, PageHeader, Tag } from "@/components/ui";
-import { getBuddyRatings, type SessionUser } from "@/lib/db";
+import { getBuddyRatings } from "@/lib/db";
 import { getCourses, getMentors } from "@/lib/queries";
 import type { Course } from "@/lib/types";
 
@@ -20,20 +20,12 @@ export default function MentorsPage() {
 }
 
 async function MentorsContent() {
-  const [mentors, courses, ratings, store] = await Promise.all([
+  const [mentors, courses, ratings, sessionUser] = await Promise.all([
     getMentors(),
     getCourses(),
     getBuddyRatings(),
-    cookies(),
+    getSessionFromCookie(),
   ]);
-
-  let sessionUser: SessionUser | null = null;
-  try {
-    const raw = store.get("ufe_ism_user")?.value;
-    if (raw) sessionUser = JSON.parse(raw) as SessionUser;
-  } catch {
-    sessionUser = null;
-  }
 
   const courseById = (id: string) => courses.find((c) => c.id === id);
 

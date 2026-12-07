@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { cookies } from "next/headers";
+import { getSessionFromCookie } from "@/lib/session";
 import Link from "next/link";
 import { LoginPanel } from "@/components/login-panel";
 import { RequestButton } from "@/components/request-modal";
 import { ListContainer, ListRow, PageHeader, SEMESTER_LABEL, Tag } from "@/components/ui";
-import { getBuddyRatings, readDb, type SessionUser } from "@/lib/db";
+import { getBuddyRatings, readDb } from "@/lib/db";
 import { getCourses, getMentors, getProfessors } from "@/lib/queries";
 import type { Course, Support } from "@/lib/types";
 
@@ -26,18 +26,7 @@ export default function Home() {
 }
 
 async function HomeContent() {
-  const [db, store] = await Promise.all([readDb(), cookies()]);
-
-  let user: SessionUser | null = null;
-  try {
-    const raw = store.get("ufe_ism_user")?.value;
-    if (raw) {
-      const parsed = JSON.parse(raw) as SessionUser;
-      user = db.users.find((u) => u.email === parsed.email) ?? parsed;
-    }
-  } catch {
-    user = null;
-  }
+  const [db, user] = await Promise.all([readDb(), getSessionFromCookie()]);
 
   // Immediate Login Landing Page when not signed in
   if (!user) {
@@ -108,10 +97,10 @@ async function HomeContent() {
   // 2. Buddy Dashboard — incoming requests, rating, & internships
   if (user.role === "buddy") {
     const incoming = db.requests.filter(
-      (r) => (user.mentorId && r.toMentorId === user.mentorId) || r.toMentorName === user.name
+      (r) => r.toMentorId === (user.mentorId ?? user.id)
     );
     const pendingCount = incoming.filter((r) => r.status === "pending").length;
-    const myRating = user.mentorId && ratings[user.mentorId] ? ratings[user.mentorId].avg : 4.5;
+    const myRating = ratings[user.mentorId ?? user.id]?.avg ?? 4.5;
     const eligibleInternships = db.internships.filter((i) => myRating >= i.minRating);
 
     return (

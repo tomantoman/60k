@@ -1,4 +1,5 @@
 import { promises as fs } from "node:fs";
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 
 export type UserRole = "student" | "buddy" | "professor" | "admin";
@@ -104,6 +105,7 @@ export interface InternshipListing {
 }
 
 interface DbSchema {
+  sessions: Record<string, { userId: string; expiresAt: number }>;
   users: UserAccount[];
   requests: HelpRequest[];
   studyProfiles: StudyProfile[];
@@ -113,10 +115,13 @@ interface DbSchema {
   internships: InternshipListing[];
 }
 
-const DB_DIR = path.join(process.cwd(), "data");
+const DB_DIR = process.env.UNIHUB_DATA_DIR
+  ? path.resolve(/* turbopackIgnore: true */ process.env.UNIHUB_DATA_DIR)
+  : path.join(process.cwd(), "data");
 const DB_PATH = path.join(DB_DIR, "db.json");
 
 const INITIAL_DB: DbSchema = {
+  sessions: {},
   users: [
     {
       id: "u-student-1",
@@ -354,45 +359,53 @@ const INITIAL_DB: DbSchema = {
   ],
 };
 
-// In-memory fallback when filesystem is read-only (e.g. serverless deployment)
-let memoryDb: DbSchema | null = null;
+let loadedDb: Promise<DbSchema> | undefined;
+let pendingWrite: Promise<void> = Promise.resolve();
 
 function cloneInitial(): DbSchema {
   return JSON.parse(JSON.stringify(INITIAL_DB)) as DbSchema;
 }
 
-export async function readDb(): Promise<DbSchema> {
-  if (memoryDb) return memoryDb;
+async function loadDb(): Promise<DbSchema> {
   try {
     const raw = await fs.readFile(DB_PATH, "utf8");
     const parsed = JSON.parse(raw) as Partial<DbSchema>;
-    const merged: DbSchema = {
+    return {
       ...cloneInitial(),
       ...parsed,
     };
-    memoryDb = merged;
-    return merged;
-  } catch {
-    const init = cloneInitial();
-    memoryDb = init;
-    try {
-      await fs.mkdir(DB_DIR, { recursive: true });
-      await fs.writeFile(DB_PATH, JSON.stringify(init, null, 2), "utf8");
-    } catch {
-      // Read-only filesystem: memoryDb remains active
-    }
-    return init;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return cloneInitial();
   }
 }
 
+export function readDb() {
+  loadedDb ??= loadDb().catch((error) => {
+    loadedDb = undefined;
+    throw error;
+  });
+  return loadedDb;
+}
+
 export async function writeDb(db: DbSchema): Promise<void> {
-  memoryDb = db;
-  try {
+  const snapshot = JSON.stringify(db, null, 2);
+  const write = pendingWrite.then(async () => {
     await fs.mkdir(DB_DIR, { recursive: true });
-    await fs.writeFile(DB_PATH, JSON.stringify(db, null, 2), "utf8");
-  } catch {
-    // Ignore write error on read-only FS; memoryDb already updated
-  }
+    const temporaryPath = path.join(DB_DIR, `.db-${randomUUID()}.tmp`);
+    try {
+      await fs.writeFile(temporaryPath, snapshot, { encoding: "utf8", mode: 0o600 });
+      await fs.rename(temporaryPath, DB_PATH);
+    } finally {
+      await fs.unlink(temporaryPath).catch(() => {});
+    }
+  });
+  pendingWrite = write.catch(() => {});
+  await write;
+}
+
+export function isSeedAccount(id: string) {
+  return INITIAL_DB.users.some((user) => user.id === id);
 }
 
 export function stripPassword(u: UserAccount): SessionUser {

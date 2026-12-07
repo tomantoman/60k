@@ -13,8 +13,8 @@ export default function MatchPage() {
   const [goal, setGoal] = useState("Шалгалтад хамт бэлдэх");
   const [showForm, setShowForm] = useState(false);
 
-  async function refresh(email?: string) {
-    const res = await fetch(`/api/match${email ? `?email=${encodeURIComponent(email)}` : ""}`);
+  async function refresh() {
+    const res = await fetch("/api/match");
     const data = (await res.json()) as { profiles: StudyProfile[] };
     setProfiles(data.profiles);
   }
@@ -26,7 +26,7 @@ export default function MatchPage() {
       .then((d: { user: SessionUser | null }) => {
         if (!active) return;
         setUser(d.user);
-        return fetch(`/api/match${d.user ? `?email=${encodeURIComponent(d.user.email)}` : ""}`);
+        if (d.user) return fetch("/api/match");
       })
       .then((r) => (r ? r.json() : { profiles: [] }))
       .then((d: { profiles: StudyProfile[] }) => {
@@ -43,9 +43,9 @@ export default function MatchPage() {
     await fetch("/api/match", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "match", userEmail: user.email, targetId }),
+      body: JSON.stringify({ action: "match", targetId }),
     });
-    await refresh(user.email);
+    await refresh();
   }
 
   async function registerProfile(e: React.FormEvent) {
@@ -57,10 +57,6 @@ export default function MatchPage() {
       body: JSON.stringify({
         action: "registerProfile",
         profile: {
-          name: user.name,
-          email: user.email,
-          age: user.age ?? 19,
-          year: user.year ?? 2,
           courses: myCourses.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean),
           studyStyle,
           goal,
@@ -68,7 +64,7 @@ export default function MatchPage() {
       }),
     });
     setShowForm(false);
-    await refresh(user.email);
+    await refresh();
   }
 
   const allCourses = Array.from(new Set(profiles.flatMap((p) => p.courses))).sort();

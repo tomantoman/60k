@@ -37,7 +37,7 @@ export default function InternshipsPage() {
     };
   }, []);
 
-  const myRating = user?.mentorId && ratings[user.mentorId] ? ratings[user.mentorId].avg : user?.role === "buddy" ? 4.5 : 0;
+  const myRating = user?.role === "buddy" ? ratings[user.mentorId ?? user.id]?.avg ?? 4.5 : 0;
 
   async function apply(internshipId: string) {
     if (!user) return;
@@ -45,12 +45,7 @@ export default function InternshipsPage() {
     const res = await fetch("/api/internships", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        internshipId,
-        userEmail: user.email,
-        userRole: user.role,
-        mentorId: user.mentorId,
-      }),
+      body: JSON.stringify({ internshipId }),
     });
     const data = (await res.json()) as { error?: string };
     if (!res.ok) {

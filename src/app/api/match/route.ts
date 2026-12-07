@@ -1,11 +1,12 @@
+import { getSessionFromCookie } from "@/lib/session";
 import { NextResponse } from "next/server";
 import { readDb, writeDb } from "@/lib/db";
 
-export async function GET(req: Request) {
-  const url = new URL(req.url);
-  const email = (url.searchParams.get("email") ?? "").toLowerCase();
+export async function GET() {
+  const user = await getSessionFromCookie();
+  if (!user) return NextResponse.json({ profiles: [] }, { status: 401 });
   const db = await readDb();
-  const myMatches = email ? db.matches[email] ?? [] : [];
+  const myMatches = db.matches[user.email] ?? [];
   const profiles = db.studyProfiles.map((p) => ({
     ...p,
     matchedByMe: myMatches.includes(p.id),
@@ -14,15 +15,12 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const user = await getSessionFromCookie();
+  if (!user) return NextResponse.json({ error: "Эхлээд нэвтэрнэ үү." }, { status: 401 });
   const body = (await req.json()) as {
     action?: "match" | "registerProfile";
-    userEmail?: string;
     targetId?: string;
     profile?: {
-      name: string;
-      email: string;
-      age: number;
-      year: number;
       courses: string[];
       studyStyle: string;
       goal: string;
@@ -32,14 +30,18 @@ export async function POST(req: Request) {
   const db = await readDb();
 
   if (body.action === "registerProfile" && body.profile) {
-    const email = body.profile.email.trim().toLowerCase();
+    if (!Array.isArray(body.profile.courses) || !body.profile.courses.every((course) => typeof course === "string") ||
+        typeof body.profile.studyStyle !== "string" || typeof body.profile.goal !== "string") {
+      return NextResponse.json({ error: "Буруу мэдээлэл." }, { status: 400 });
+    }
+    const email = user.email;
     const existingIdx = db.studyProfiles.findIndex((p) => p.email === email);
     const nextProfile = {
       id: existingIdx >= 0 ? db.studyProfiles[existingIdx].id : `sp-${Date.now()}`,
-      name: body.profile.name.trim(),
+      name: user.name,
       email,
-      age: Number(body.profile.age) || 19,
-      year: Number(body.profile.year) || 2,
+      age: user.age ?? 19,
+      year: user.year ?? 2,
       program: "ISM",
       courses: body.profile.courses,
       studyStyle: body.profile.studyStyle.trim(),
@@ -51,13 +53,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ profile: nextProfile }, { status: 201 });
   }
 
-  if (body.userEmail && body.targetId) {
-    const email = body.userEmail.toLowerCase();
+  const targetId = body.targetId;
+  if (body.action === "match" && targetId && db.studyProfiles.some((profile) => profile.id === targetId)) {
+    const email = user.email;
     const current = db.matches[email] ?? [];
-    const exists = current.includes(body.targetId);
+    const exists = current.includes(targetId);
     db.matches[email] = exists
-      ? current.filter((id) => id !== body.targetId)
-      : [...current, body.targetId];
+      ? current.filter((id) => id !== targetId)
+      : [...current, targetId];
     await writeDb(db);
     return NextResponse.json({ matched: !exists });
   }

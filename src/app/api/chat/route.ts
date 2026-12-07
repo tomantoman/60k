@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionFromCookie } from "@/app/api/auth/route";
+import { getSessionFromCookie } from "@/lib/session";
 import { readDb, writeDb } from "@/lib/db";
 
 export function dmChannelId(emailA: string, emailB: string): string {

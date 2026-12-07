@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getSessionFromCookie } from "@/app/api/auth/route";
+import { getSessionFromCookie } from "@/lib/session";
 import {
   getBuddyRatings,
   listRequests,
@@ -26,8 +27,7 @@ export async function GET() {
   } else if (user.role === "buddy") {
     requests = allRequests.filter(
       (r) =>
-        (user.mentorId && r.toMentorId === user.mentorId) ||
-        r.toMentorName === user.name ||
+        r.toMentorId === (user.mentorId ?? user.id) ||
         r.fromEmail === user.email
     );
   } else if (user.role === "student") {
@@ -39,20 +39,21 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const user = await getSessionFromCookie();
+    if (!user) return NextResponse.json({ error: "Эхлээд нэвтэрнэ үү." }, { status: 401 });
     const body = (await req.json()) as {
-      fromName?: string;
-      fromEmail?: string;
       toMentorId?: string;
-      toMentorName?: string;
       courseCode?: string;
       helpTypes?: string[];
       message?: string;
     };
 
-    const helpTypes = Array.isArray(body.helpTypes) ? body.helpTypes.filter(Boolean) : [];
-    const message = (body.message ?? "").trim();
+    const helpTypes = Array.isArray(body.helpTypes)
+      ? body.helpTypes.filter((value) => typeof value === "string" && value.trim())
+      : [];
+    const message = typeof body.message === "string" ? body.message.trim() : "";
 
-    if (!body.fromName?.trim() || !body.fromEmail?.trim() || !body.toMentorId) {
+    if (!body.toMentorId) {
       return NextResponse.json({ error: "Нэр болон имэйл хаягаа оруулна уу." }, { status: 400 });
     }
     if (helpTypes.length === 0 && !message) {
@@ -60,12 +61,14 @@ export async function POST(req: Request) {
     }
 
     const db = await readDb();
+    const buddy = db.users.find((account) => account.role === "buddy" && account.buddyStatus === "approved" && (account.mentorId === body.toMentorId || account.id === body.toMentorId));
+    if (!buddy) return NextResponse.json({ error: "Buddy олдсонгүй." }, { status: 404 });
     const item: HelpRequest = {
-      id: `req-${Date.now()}`,
-      fromName: body.fromName.trim(),
-      fromEmail: body.fromEmail.trim().toLowerCase(),
-      toMentorId: body.toMentorId,
-      toMentorName: body.toMentorName?.trim() || body.toMentorId,
+      id: randomUUID(),
+      fromName: user.name,
+      fromEmail: user.email,
+      toMentorId: buddy.mentorId ?? buddy.id,
+      toMentorName: buddy.name,
       courseCode: body.courseCode?.trim() || "ISM",
       helpTypes,
       message: message || helpTypes.join(", "),
@@ -109,11 +112,15 @@ export async function PATCH(req: Request) {
     const isTargetBuddy =
       user.role === "admin" ||
       (user.role === "buddy" &&
-        ((user.mentorId && current.toMentorId === user.mentorId) || current.toMentorName === user.name));
+        current.toMentorId === (user.mentorId ?? user.id));
     const isSender = current.fromEmail === user.email;
 
     if (!isTargetBuddy && !isSender) {
       return NextResponse.json({ error: "Хандах эрхгүй байна." }, { status: 403 });
+    }
+
+    if (body.status !== undefined && !["pending", "accepted", "completed", "declined"].includes(body.status)) {
+      return NextResponse.json({ error: "Буруу төлөв." }, { status: 400 });
     }
 
     db.requests[idx] = {

@@ -17,6 +17,13 @@ npm install
 npm run dev   # http://localhost:3000
 ```
 
+Quick sign-in and seed credentials are available in development. For a production
+prototype, set `UNIHUB_ADMIN_PASSWORD` to a unique password of 16–128 characters
+to enable sign-in for the seeded administrator. The production session cookie
+requires HTTPS in deployment. Set `UNIHUB_DATA_DIR` to a writable, persistent
+directory if the default `data` directory is unsuitable. The JSON store is
+intended for a single server process.
+
 ## Where things live
 
 - `src/lib/types.ts`: data shapes (Course, Software, Mentor, Grade, Skill, Professor)

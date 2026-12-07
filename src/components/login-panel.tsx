@@ -1,21 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import type { SessionUser, UserRole } from "@/lib/db";
-
-interface DirectoryEntry {
-  name: string;
-  email: string;
-  role: UserRole;
-}
-
-const ROLE_BADGE: Record<UserRole, string> = {
-  student: "Оюутан",
-  buddy: "Buddy",
-  professor: "Багш",
-  admin: "Админ",
-};
+import { useState } from "react";
+import type { SessionUser } from "@/lib/db";
 
 const QUICK_DEMOS: { label: string; email: string; role: string }[] = [
   { label: "Э.Цогт-Очир", email: "b25fa1789@ufe.edu.mn", role: "Оюутан" },
@@ -27,34 +14,15 @@ const QUICK_DEMOS: { label: string; email: string; role: string }[] = [
 
 export function LoginPanel({ landing = false }: { landing?: boolean }) {
   const router = useRouter();
-  const [directory, setDirectory] = useState<DirectoryEntry[]>([]);
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
-  const [showSuggest, setShowSuggest] = useState(false);
   const [age, setAge] = useState(19);
   const [year, setYear] = useState(2);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    fetch("/api/auth?suggest=1")
-      .then((r) => r.json())
-      .then((d: { directory?: DirectoryEntry[] }) => {
-        if (d.directory) setDirectory(d.directory);
-      })
-      .catch(() => {});
-  }, []);
-
-  const suggestions = useMemo(() => {
-    const q = email.trim().toLowerCase();
-    if (!q || mode !== "login") return [];
-    return directory
-      .filter((u) => u.email.includes(q) || u.name.toLowerCase().includes(q))
-      .slice(0, 5);
-  }, [directory, email, mode]);
 
   async function submitAuth(payload: Record<string, unknown>) {
     setLoading(true);
@@ -176,48 +144,19 @@ export function LoginPanel({ landing = false }: { landing?: boolean }) {
             </div>
           )}
 
-          {/* Email with autocomplete */}
           <div className="relative">
             <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-              UFE Имэйл {mode === "login" && <span className="text-zinc-400">(бичихэд санал болгоно)</span>}
+              UFE Имэйл
             </label>
             <input
               type="email"
               required
               value={email}
-              onFocus={() => setShowSuggest(true)}
-              onBlur={() => setTimeout(() => setShowSuggest(false), 150)}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setShowSuggest(true);
-              }}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="b25fa...@ufe.edu.mn"
-              autoComplete="off"
+              autoComplete={mode === "login" ? "username" : "email"}
               className="w-full rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm dark:border-white/20"
             />
-            {showSuggest && suggestions.length > 0 && (
-              <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-black/15 bg-surface shadow-lg dark:border-white/20">
-                {suggestions.map((s) => (
-                  <button
-                    key={s.email}
-                    type="button"
-                    onMouseDown={() => {
-                      setEmail(s.email);
-                      setShowSuggest(false);
-                    }}
-                    className="flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-ufe-blue/10 dark:hover:bg-white/10"
-                  >
-                    <span>
-                      <strong className="text-ufe-blue dark:text-white">{s.email}</strong>{" "}
-                      <span className="text-zinc-500">({s.name})</span>
-                    </span>
-                    <span className="rounded bg-black/5 px-1.5 py-0.5 text-[10px] font-semibold dark:bg-white/10">
-                      {ROLE_BADGE[s.role]}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* Password with show/hide */}
@@ -227,6 +166,9 @@ export function LoginPanel({ landing = false }: { landing?: boolean }) {
               <input
                 type={showPw ? "text" : "password"}
                 required
+                minLength={mode === "register" ? 8 : undefined}
+                maxLength={128}
+                autoComplete={mode === "register" ? "new-password" : "current-password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••"
@@ -253,7 +195,7 @@ export function LoginPanel({ landing = false }: { landing?: boolean }) {
           </button>
         </form>
 
-        {/* Quick demo access */}
+        {process.env.NODE_ENV === "development" && (
         <div className="mt-6 border-t border-black/10 pt-4 dark:border-white/10">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
             Туршилтын эрхээр шууд нэвтрэх (Нууц үг: 1234 / admin123)
@@ -272,6 +214,7 @@ export function LoginPanel({ landing = false }: { landing?: boolean }) {
             ))}
           </div>
         </div>
+        )}
       </div>
     </div>
   );

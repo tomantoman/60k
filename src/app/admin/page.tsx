@@ -14,11 +14,13 @@ interface AdminStats {
 
 export default function AdminPage() {
   const [me, setMe] = useState<SessionUser | null>(null);
+  const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<SessionUser[]>([]);
   const [stats, setStats] = useState<AdminStats | null>(null);
 
   async function refresh() {
     const res = await fetch("/api/admin");
+    if (!res.ok) return;
     const data = (await res.json()) as { users: SessionUser[]; stats: AdminStats };
     setUsers(data.users);
     setStats(data.stats);
@@ -26,14 +28,19 @@ export default function AdminPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetch("/api/auth").then((r) => r.json()), fetch("/api/admin").then((r) => r.json())]).then(
-      ([authData, adminData]: [{ user: SessionUser | null }, { users: SessionUser[]; stats: AdminStats }]) => {
+    Promise.all([fetch("/api/auth").then((r) => r.json()), fetch("/api/admin")]).then(
+      async ([authData, res]: [{ user: SessionUser | null }, Response]) => {
+        const adminData = res.ok ? (await res.json()) as { users: SessionUser[]; stats: AdminStats } : null;
         if (!active) return;
         setMe(authData.user);
-        setUsers(adminData.users);
-        setStats(adminData.stats);
+        if (adminData) {
+          setUsers(adminData.users);
+          setStats(adminData.stats);
+        }
       }
-    );
+    ).catch(() => {}).finally(() => {
+      if (active) setLoading(false);
+    });
     return () => {
       active = false;
     };
@@ -48,7 +55,9 @@ export default function AdminPage() {
     if (res.ok) await refresh();
   }
 
-  if (me && me.role !== "admin") {
+  if (loading) return <p role="status">Ачааллаж байна...</p>;
+
+  if (me?.role !== "admin") {
     return (
       <div className="rounded-lg border border-black/10 bg-surface p-6 text-sm dark:border-white/15">
         Зөвхөн Админ эрхтэй хэрэглэгч энэ хуудсанд хандах боломжтой.{" "}

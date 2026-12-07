@@ -3,12 +3,13 @@
 import { getBuddyActivity } from "./buddy";
 import { getBuddyRatings, readDb } from "./db";
 import { flairFromStats, type Flair } from "./flair-types";
+import { periodStart, rankStudy } from "./study";
 
 export async function computeFlair(): Promise<Record<string, Flair>> {
   const [db, ratings] = await Promise.all([readDb(), getBuddyRatings()]);
   const stats = new Map<string, Flair["stats"]>();
   const get = (name: string) => {
-    if (!stats.has(name)) stats.set(name, { ratingCount: 0, matches: 0, karma: 0, helped: 0 });
+    if (!stats.has(name)) stats.set(name, { ratingCount: 0, matches: 0, karma: 0, helped: 0, monthMinutes: 0 });
     return stats.get(name)!;
   };
 
@@ -41,6 +42,11 @@ export async function computeFlair(): Promise<Record<string, Flair>> {
     get(post.authorName).karma += karma(post.votes);
     for (const comment of post.comments) if (comment.authorId) get(comment.authorName).karma += karma(comment.votes);
   }
+
+  // Study leaderboard -> weekly medals (top 3) and monthly hours
+  for (const row of rankStudy(db.studyLogs, "week")) if (row.rank <= 3) get(row.name).weekRank = row.rank;
+  const monthFrom = periodStart("month");
+  for (const log of db.studyLogs) if (log.date >= monthFrom) get(log.userName).monthMinutes += log.minutes;
 
   return Object.fromEntries([...stats].map(([name, s]) => [name, flairFromStats(s)]));
 }

@@ -138,6 +138,19 @@ interface DbSchema {
   internships: InternshipListing[];
   news: NewsPost[];
   forum: ForumPost[];
+  studyLogs: StudyLog[];
+}
+
+/** Self-reported study time for the leaderboard (honour system). */
+export interface StudyLog {
+  id: string;
+  userId: string;
+  userName: string;
+  minutes: number;
+  courseCode?: string;
+  note?: string;
+  date: string; // YYYY-MM-DD the study happened
+  createdAt: string;
 }
 
 /** Votes are stored per user: +1 up, -1 down. Score = sum. */
@@ -182,6 +195,30 @@ const dataRoot = process.env.UNIHUB_DATA_DIR
     : path.join(process.cwd(), "data");
 const DB_DIR = isDemoDeployment() ? path.join(dataRoot, "demo") : dataRoot;
 const DB_PATH = path.join(DB_DIR, "db.json");
+
+/** Demo study logs spread over the last 3 weeks, relative to when the server starts. */
+function seedStudyLogs(): StudyLog[] {
+  const people = [
+    { userId: "u-buddy-tuvshin", userName: "Б.Түвшинбаяр", perDay: [150, 90, 0, 180, 120, 60, 200] },
+    { userId: "u-buddy-nomin", userName: "Э.Номин-Эрдэнэ", perDay: [120, 150, 100, 0, 160, 140, 90] },
+    { userId: "u-student-2", userName: "М.Сарнай", perDay: [60, 0, 90, 75, 0, 120, 45] },
+    { userId: "u-student-1", userName: "Б.Тэмүүжин", perDay: [45, 60, 0, 30, 90, 0, 60] },
+  ];
+  const courses = ["APF221", "DBM121", "ISM221", "CGR431", "DBP221"];
+  const logs: StudyLog[] = [];
+  const now = Date.now();
+  for (const person of people) {
+    for (let day = 0; day < 21; day++) {
+      const minutes = person.perDay[day % 7];
+      if (!minutes) continue;
+      const when = new Date(now - (day + 1) * 86_400_000);
+      logs.push({ id: `seed-${person.userId}-${day}`, userId: person.userId, userName: person.userName,
+        minutes: Math.round(minutes * (day < 7 ? 1 : 0.8)), courseCode: courses[(day + person.userName.length) % courses.length],
+        date: when.toISOString().slice(0, 10), createdAt: when.toISOString() });
+    }
+  }
+  return logs;
+}
 
 const INITIAL_DB: DbSchema = {
   courses: seedCourses,
@@ -341,6 +378,7 @@ const INITIAL_DB: DbSchema = {
     },
   ],
   matches: {},
+  studyLogs: seedStudyLogs(),
   forum: [
     {
       id: "fp-1",

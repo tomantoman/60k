@@ -13,6 +13,7 @@ The interface is in Mongolian. Built with Next.js 16, React 19, Tailwind CSS 4 a
 | Buddy mentors | `/mentors` | Students who did well in a course and can help. Grades and skills are shown separately | Students, admin |
 | Requests | `/requests` | Ask a Buddy for help, track the request, leave a 1–5 star rating | Students, Buddies, admin |
 | Buddy matching | `/match` | Swipe through student profiles to find study, project or thesis partners. A match happens when both like each other | Students, Buddies |
+| Leaderboard | `/leaderboard` | Students and Buddies log study hours (honour system, capped per entry and per day). Ranked over the last 7 days, 30 days or all time; top 3 get medals on their avatar | Everyone views; students and Buddies log |
 | Forum | `/forum` | Reddit-style boards (general, course questions, software setup, teams, careers). Posts and threaded comments with up/down votes; sort by hot, new or top | Everyone reads; signed-in users post |
 | Internships | `/internships` | Internship openings, each with a minimum Buddy rating | Buddies, admin |
 | Project bank | `/projects` | Students post course projects they want to build for real; teachers review them | Students, teachers, admin |
@@ -97,6 +98,16 @@ public/                Images
 ```
 
 To change content, edit `src/lib/mock-data.ts` (courses, teachers, mentors) or the seed data in `src/lib/db.ts`, or use the admin pages.
+
+### Avatar rewards
+
+Every user gets a generated avatar (initials on a colour). Rewards are added automatically from activity (rules in `src/lib/flair-types.ts`):
+
+- **Hat** from the Buddy rating: 🧢 4.0+, 🎩 4.5+, 👑 5.0
+- **Ring** around the avatar from Buddy matches: bronze 1+, silver 3+, gold 5+
+- **Badges**: 🥇🥈🥉 top 3 study hours in the last 7 days, 📚 20+ study hours in 30 days, ⭐/💬 forum upvotes, 🤝 helped a student as a Buddy
+
+The account menu shows earned rewards and the next goals.
 
 ## Ground rules
 

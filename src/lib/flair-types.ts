@@ -8,7 +8,7 @@ export interface Flair {
   hat?: Hat;
   ring?: Ring;
   badges: { emoji: string; label: string }[];
-  stats: { rating?: number; ratingCount: number; matches: number; karma: number; helped: number };
+  stats: { rating?: number; ratingCount: number; matches: number; karma: number; helped: number; weekRank?: number; monthMinutes: number };
 }
 
 export const HATS: { id: Hat; emoji: string; label: string; minRating: number }[] = [
@@ -24,6 +24,10 @@ export const RINGS: { id: Ring; color: string; label: string; minMatches: number
 ];
 
 export const BADGE_RULES = [
+  { emoji: "🥇", label: "7 хоногийн 1-р байр", hint: "Сүүлийн 7 хоногт хамгийн их хичээллэх", test: (s: Flair["stats"]) => s.weekRank === 1 },
+  { emoji: "🥈", label: "7 хоногийн 2-р байр", hint: "Тэргүүлэгчдийн 2-р байр", test: (s: Flair["stats"]) => s.weekRank === 2 },
+  { emoji: "🥉", label: "7 хоногийн 3-р байр", hint: "Тэргүүлэгчдийн 3-р байр", test: (s: Flair["stats"]) => s.weekRank === 3 },
+  { emoji: "📚", label: "Ном хорхой", hint: "Сүүлийн 30 хоногт 20+ цаг хичээллэх", test: (s: Flair["stats"]) => s.monthMinutes >= 20 * 60 },
   { emoji: "⭐", label: "Форумын од", hint: "Форумд 10+ дэмжлэг авах", test: (s: Flair["stats"]) => s.karma >= 10 },
   { emoji: "💬", label: "Идэвхтэй гишүүн", hint: "Форумд 3+ дэмжлэг авах", test: (s: Flair["stats"]) => s.karma >= 3 && s.karma < 10 },
   { emoji: "🤝", label: "Туслагч", hint: "Buddy-ээр 1+ оюутанд туслах", test: (s: Flair["stats"]) => s.helped >= 1 },

@@ -352,8 +352,8 @@ const INITIAL_DB: DbSchema = {
       reviews: [
         {
           id: "rev-1",
-          professorName: "Г.ЭРДЭНЭЦЭЦЭГ",
-          professorEmail: "erdenetsetseg.g@ufe.edu.mn",
+          professorName: "Жишээ багш (демо)",
+          professorEmail: "demo.teacher@example.edu",
           comment: "Маш хэрэгцээтэй санаа байна. Өгөгдлийн сангийн ER диаграммаа нэмж хавсаргавал бүр сайн.",
           verdict: "approved",
           createdAt: "2026-12-06T09:00:00.000Z",

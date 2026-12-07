@@ -489,7 +489,7 @@ export const professors: Professor[] = [
     teachingStyle: {
       format: "Лекц + систем/бизнесийн шинжилгээний семинар",
       assessment: "Багийн шинжилгээний тайлан, диаграмм болон шалгалт.",
-      description: "Мэдээллийн системийн үндэс, системийн болон бизнесийн шинжилгээний хичээлүүдийг арга зүйн өндөр шаардлагатайгаар заадаг.",
+      description: "Мэдээллийн системийн үндэс, системийн болон бизнесийн шинжилгээний хичээлүүдийг стандарт арга зүй, тэмдэглэгээнд суурилан заадаг.",
     },
     advice: [
       "Системийн болон бизнесийн шинжилгээний диаграммуудыг стандарт тэмдэглэгээгээр зөв зураарай.",
@@ -516,7 +516,7 @@ export const professors: Professor[] = [
   },
   {
     id: "p-gerelttsolmon",
-    name: "Б.Гэрэлтцолмон",
+    name: "Б.ГЭРЭЛТЦОЛМОН",
     title: "Багш",
     department: DEPT,
     email: "gerelttsolmon.b@ufe.edu.mn",
@@ -547,7 +547,7 @@ export const professors: Professor[] = [
   },
   {
     id: "p-byambabayar",
-    name: "А.Бямбабаяр",
+    name: "А.БЯМБАБАЯР",
     title: "Дадлагажигч багш",
     department: DEPT,
     email: "byambabayar.a@ufe.edu.mn",

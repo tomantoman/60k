@@ -94,3 +94,12 @@ export function ComingSoon({ title, description, plans }: { title: string; descr
     </>
   );
 }
+
+/** Shown on teacher pages: the profiles are illustrative until confirmed with each teacher. */
+export function TeacherInfoNote() {
+  return (
+    <p className="mb-6 rounded-lg border border-dashed border-black/20 px-4 py-2.5 text-xs text-zinc-600 dark:border-white/20 dark:text-zinc-400">
+      ℹ️ Багш нарын заах арга барил, зөвлөгөөний мэдээлэл нь жишээ бөгөөд багш нартай тулгаж баталгаажуулна. Үнэлгээ, шүүмж оруулдаггүй.
+    </p>
+  );
+}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/icon";
-import { PageHeader, Tag } from "@/components/ui";
+import { PageHeader, Tag, TeacherInfoNote } from "@/components/ui";
 import { getProfessors } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "Багш нарын мэдээлэл" };
@@ -11,6 +11,7 @@ export default async function ProfessorsPage() {
   return (
     <>
       <PageHeader title="Багш нар" subtitle="Мэдээллийн системийн менежментийн тэнхим" />
+      <TeacherInfoNote />
       <div className="portal-card-grid">
         {professors.map((professor) => (
           <Link key={professor.id} href={`/professors/${professor.id}`} className="portal-panel portal-tile">

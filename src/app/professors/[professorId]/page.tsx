@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Card, PageHeader, Section, Tag } from "@/components/ui";
+import { Card, PageHeader, Section, Tag, TeacherInfoNote } from "@/components/ui";
 import { getCourses, getProfessor, getProfessors } from "@/lib/queries";
 
 export async function generateStaticParams() {
@@ -30,6 +30,7 @@ async function ProfessorDetails({ params }: Pick<PageProps<"/professors/[profess
         <Link href="/professors">← Багш нар</Link>
       </p>
       <PageHeader title={prof.name} subtitle={`${prof.title} · ${prof.department}`} />
+      <TeacherInfoNote />
 
       <Section title="Холбоо барих">
         <Card>

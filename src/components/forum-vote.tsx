@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { refreshFlair } from "./flair-provider";
 
 /** Up/down vote arrows with score. Clicking your current vote again removes it. */
 export function ForumVote({ postId, commentId, score, myVote, signedIn, horizontal }: {
@@ -17,7 +18,7 @@ export function ForumVote({ postId, commentId, score, myVote, signedIn, horizont
     try {
       const res = await fetch("/api/forum", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "vote", postId, commentId, value: next }) });
-      if (res.ok) setState(await res.json());
+      if (res.ok) { setState(await res.json()); refreshFlair(); }
     } finally { setBusy(false); }
   }
 

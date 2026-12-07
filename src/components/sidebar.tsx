@@ -8,6 +8,7 @@ import { Icon } from "./icon";
 import { NAV_ITEMS } from "./nav-items";
 import { notify } from "./portal-feedback";
 import { Avatar } from "@/components/avatar";
+import { AccountRewards } from "@/components/account-rewards";
 
 const ROLE_LABEL: Record<UserRole, string> = { student: "Оюутан", buddy: "Buddy", professor: "Багш", admin: "Админ" };
 const ADMIN_LINKS = [
@@ -124,6 +125,7 @@ export function AccountMenu({ user }: { user: SessionUser | null }) {
     </button>
     <div id={id} popover="auto" className="portal-account-popup" aria-label="Хэрэглэгчийн цэс">
       <strong>{user.name}</strong><small>{ROLE_LABEL[user.role]}</small>
+      <AccountRewards name={user.name} />
       <button className="portal-small-button mt-3" type="button" onClick={logout} disabled={busy}><Icon name="exit" className="size-4" />{busy ? "Түр хүлээнэ үү…" : "Гарах"}</button>
     </div>
   </>;

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Manrope, Geist_Mono } from "next/font/google";
 import { cache, Suspense } from "react";
 import { Icon } from "@/components/icon";
+import { FlairProvider } from "@/components/flair-provider";
 import { AccountMenu, Sidebar } from "@/components/sidebar";
 import { PageMotion, PortalFeedback } from "@/components/portal-feedback";
 import { getSessionFromCookie } from "@/lib/session";
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${manrope.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="portal-shell font-sans">
+        <FlairProvider>
         <a className="portal-skip" href="#content">Үндсэн хэсэг рүү</a>
         <Suspense fallback={<Sidebar user={null} />}>
           <AccountSidebar />
@@ -53,6 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main id="content" className="portal-content"><PageMotion>{children}</PageMotion></main>
           <PortalFeedback />
         </div>
+        </FlairProvider>
       </body>
     </html>
   );

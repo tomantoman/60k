@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { ForumVote } from "@/components/forum-vote";
 import { notify } from "@/components/portal-feedback";
 import { boardName, timeAgo, type CommentView, type PostView } from "@/lib/forum";
-import { Avatar } from "@/components/avatar";
+import { Avatar, FlairBadges } from "@/components/avatar";
 
 async function api(method: "POST" | "DELETE", body: object) {
   const res = await fetch("/api/forum", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -71,7 +71,7 @@ export function ForumPostView({ postId }: { postId: string }) {
       <ul className={depth ? "ml-3 space-y-3 border-l-2 border-(--line) pl-3 sm:ml-4 sm:pl-4" : "space-y-4"}>
         {children.map((c: CommentView) => (
           <li key={c.id + revision}>
-            <p className="flex items-center gap-1.5 text-xs text-(--muted)"><Avatar name={c.authorName} size="xs" /><strong className="text-(--foreground)">{c.authorName}</strong> · {timeAgo(c.createdAt)}</p>
+            <p className="flex items-center gap-1.5 text-xs text-(--muted)"><Avatar name={c.authorName} size="xs" /><strong className="text-(--foreground)">{c.authorName}</strong><FlairBadges name={c.authorName} /> · {timeAgo(c.createdAt)}</p>
             <p className="mt-1 whitespace-pre-wrap text-sm">{c.body}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
               <ForumVote horizontal postId={postId} commentId={c.id} score={c.score} myVote={c.myVote} signedIn={signedIn} />
@@ -96,7 +96,7 @@ export function ForumPostView({ postId }: { postId: string }) {
         <article className="portal-panel flex gap-3 p-4">
           <ForumVote key={revision} postId={post.id} score={post.score} myVote={post.myVote} signedIn={signedIn} />
           <div className="min-w-0 flex-1">
-            <p className="text-xs text-(--muted)"><span className="font-semibold text-(--ufe-blue) dark:text-blue-300">{boardName(post.board)}</span> · <Avatar name={post.authorName} size="xs" className="mx-0.5 align-middle" />{post.authorName} · {timeAgo(post.createdAt)}</p>
+            <p className="text-xs text-(--muted)"><span className="font-semibold text-(--ufe-blue) dark:text-blue-300">{boardName(post.board)}</span> · <Avatar name={post.authorName} size="xs" className="mx-0.5 align-middle" />{post.authorName} <FlairBadges name={post.authorName} /> · {timeAgo(post.createdAt)}</p>
             <h1 className="mt-1 text-xl font-bold leading-snug">{post.title}</h1>
             {post.body && <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{post.body}</p>}
             {post.canDelete && <button type="button" className="mt-3 text-xs font-semibold text-(--muted) hover:underline" onClick={() => remove()}>Постыг устгах</button>}

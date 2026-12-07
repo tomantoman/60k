@@ -10,6 +10,7 @@ import { PageHeader, Tag } from "@/components/ui";
 import { COLLABORATION, type BuddyCard, type BuddyMatchView, type BuddyProfileView } from "@/lib/buddy-types";
 import type { BuddyCollaboration } from "@/lib/db";
 import { Avatar } from "@/components/avatar";
+import { refreshFlair } from "@/components/flair-provider";
 
 type Deck = { profiles: BuddyCard[]; own: BuddyProfileView | null; matches: BuddyMatchView[]; resettable: number; account: { name: string; year: number; email: string } };
 type Filters = { year: string; group: string; skills: string[]; collaboration: string };
@@ -127,7 +128,7 @@ export default function MatchPage() {
       setDeck(next);
       if (result.match) {
         seenMatches.current?.add(result.match.id);
-        setCelebration(result.match);
+        setCelebration(result.match); refreshFlair();
       }
       else if (choice === "like") notify("Сонголт хадгалагдлаа.");
     } catch (err) {

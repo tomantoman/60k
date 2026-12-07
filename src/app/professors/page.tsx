@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { PageHeader, Tag, TeacherInfoNote } from "@/components/ui";
 import { getProfessors } from "@/lib/queries";
+import { Avatar } from "@/components/avatar";
 
 export const metadata: Metadata = { title: "Багш нарын мэдээлэл" };
 
@@ -16,7 +17,7 @@ export default async function ProfessorsPage() {
         {professors.map((professor) => (
           <Link key={professor.id} href={`/professors/${professor.id}`} className="portal-panel portal-tile">
             <div className="flex items-center gap-3">
-              <span className="portal-avatar" aria-hidden="true">{professor.name.charAt(0)}</span>
+              <Avatar name={professor.name} size="md" />
               <h2 className="min-w-0 flex-1 font-bold">{professor.name}</h2>
               <Icon name="arrow" className="size-4 shrink-0" />
             </div>

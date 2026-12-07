@@ -9,6 +9,7 @@ import { notify } from "@/components/portal-feedback";
 import { PageHeader, Tag } from "@/components/ui";
 import { COLLABORATION, type BuddyCard, type BuddyMatchView, type BuddyProfileView } from "@/lib/buddy-types";
 import type { BuddyCollaboration } from "@/lib/db";
+import { Avatar } from "@/components/avatar";
 
 type Deck = { profiles: BuddyCard[]; own: BuddyProfileView | null; matches: BuddyMatchView[]; resettable: number; account: { name: string; year: number; email: string } };
 type Filters = { year: string; group: string; skills: string[]; collaboration: string };
@@ -29,8 +30,8 @@ async function mutate(method: "POST" | "DELETE", body: object): Promise<{ match?
   return data;
 }
 
-function Avatar({ name }: { name: string }) {
-  return <span className="buddy-avatar" aria-hidden="true">{name.trim().split(/[ .]+/).slice(0, 2).map((part) => part.charAt(0)).join("")}</span>;
+function BuddyAvatar({ name }: { name: string }) {
+  return <Avatar name={name} size="lg" className="buddy-avatar-anim" />;
 }
 
 function compatibility(a: BuddyCard, b: BuddyCard) {
@@ -49,7 +50,7 @@ function CardDetails({ card, own }: { card: BuddyCard; own?: BuddyCard | null })
   const score = own && own.id !== card.id ? compatibility(own, card) : null;
   return <>
     <div className="flex items-center gap-3">
-      <Avatar name={card.name} />
+      <BuddyAvatar name={card.name} />
       <div className="min-w-0">
         <h2 className="break-words text-lg font-bold">{card.name}</h2>
         <p className="text-sm text-(--muted)">{card.year}-р курс · {card.group}</p>
@@ -310,7 +311,7 @@ export default function MatchPage() {
       <PortalDialog open={!!celebration} title="Шинэ холболт!" onClose={() => setCelebration(undefined)}>
         {celebration && deck.own && <div className="space-y-4">
           <div className="buddy-celebration">
-            {[deck.own, celebration.profile].map((person) => <div key={person.id}><Avatar name={person.name} /><strong>{person.name}</strong><small>{person.year}-р курс · {person.group}</small></div>)}
+            {[deck.own, celebration.profile].map((person) => <div key={person.id}><BuddyAvatar name={person.name} /><strong>{person.name}</strong><small>{person.year}-р курс · {person.group}</small></div>)}
           </div>
           <p className="text-sm text-(--muted)">Та хоёр бие биеэ сонголоо.</p>
           <div className="flex flex-wrap gap-2">

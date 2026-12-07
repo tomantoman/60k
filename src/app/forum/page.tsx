@@ -8,6 +8,7 @@ import { PortalDialog } from "@/components/portal-dialog";
 import { notify } from "@/components/portal-feedback";
 import { PageHeader } from "@/components/ui";
 import { boardName, FORUM_BOARDS, timeAgo, type ForumSort, type PostView } from "@/lib/forum";
+import { Avatar } from "@/components/avatar";
 
 const SORTS: { id: ForumSort; label: string }[] = [
   { id: "hot", label: "🔥 Эрэлттэй" }, { id: "new", label: "🆕 Шинэ" }, { id: "top", label: "⬆ Шилдэг" },
@@ -81,7 +82,7 @@ export default function ForumPage() {
                 <button type="button" className="font-semibold text-(--ufe-blue) hover:underline dark:text-blue-300" onClick={() => setBoard(post.board)}>
                   {boardName(post.board)}
                 </button>
-                {" · "}{post.authorName} · {timeAgo(post.createdAt)}
+                {" · "}<Avatar name={post.authorName} size="xs" className="mx-0.5 align-middle" />{post.authorName} · {timeAgo(post.createdAt)}
               </p>
               <Link href={`/forum/${post.id}`} className="mt-1 block font-bold leading-snug hover:underline">{post.title}</Link>
               {post.body && <p className="mt-1 line-clamp-2 text-sm text-(--muted)">{post.body}</p>}

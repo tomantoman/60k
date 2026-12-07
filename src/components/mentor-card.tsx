@@ -3,6 +3,7 @@ import type { Course, Mentor } from "@/lib/types";
 import { StarBadge, Stars } from "./stars";
 import { RequestButton } from "./request-modal";
 import { Tag } from "./ui";
+import { Avatar } from "@/components/avatar";
 
 type Rating = { avg: number; count: number };
 
@@ -20,7 +21,7 @@ export function MentorCard({ mentor, courses, rating }: { mentor: Mentor; course
   return (
     <article className="portal-panel portal-tile flex min-w-0 flex-col gap-3">
       <div className="flex items-start gap-3">
-        <span className="portal-avatar size-10" aria-hidden="true">{mentor.name.charAt(0)}</span>
+        <Avatar name={mentor.name} size="md" />
         <div className="min-w-0 flex-1">
           <Link href={`/mentors/${mentor.id}`} className="font-bold hover:underline">{mentor.name}</Link>
           <p className="text-xs text-(--muted)">{mentor.program} · {mentor.year}-р курс</p>

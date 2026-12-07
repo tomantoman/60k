@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui";
 import { StarPicker, Stars } from "@/components/stars";
 import { useEffect, useState } from "react";
 import type { HelpRequest, RequestStatus, SessionUser } from "@/lib/db";
+import { Avatar } from "@/components/avatar";
 
 const STATUS_LABEL: Record<RequestStatus, { text: string; cls: string }> = {
   pending: { text: "Хүлээгдэж буй", cls: "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300" },
@@ -159,7 +160,7 @@ export default function RequestsPage() {
                     <span className="rounded bg-ufe-blue/10 px-2 py-0.5 font-mono text-xs font-bold text-ufe-blue dark:bg-white/10 dark:text-blue-200">
                       {r.courseCode}
                     </span>
-                    <span className="text-sm font-semibold">{r.fromName}</span>
+                    <span className="inline-flex items-center gap-1.5 text-sm font-semibold"><Avatar name={r.fromName} size="xs" />{r.fromName}</span>
                     <span className="text-xs text-zinc-500">→ Buddy: {r.toMentorName}</span>
                   </div>
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${st.cls}`}>{st.text}</span>

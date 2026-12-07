@@ -297,7 +297,7 @@ button.buddy-chip { min-height: 2.25rem; cursor: pointer; }
 .buddy-celebration { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
 .buddy-celebration > div { display: grid; justify-items: center; gap: .3rem; text-align: center; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem; overflow-wrap: anywhere; }
 .buddy-celebration small { color: var(--muted); }
-.buddy-celebration .buddy-avatar { animation: buddy-celebrate 290ms ease-out; }
+.buddy-celebration .buddy-avatar-anim { animation: buddy-celebrate 290ms ease-out; }
 @keyframes buddy-fade { from { opacity: .25; } to { opacity: 1; } }
 @keyframes buddy-celebrate { 50% { transform: scale(1.09); } }
 
@@ -318,6 +318,6 @@ button.buddy-chip { min-height: 2.25rem; cursor: pointer; }
   .portal-drawer, .portal-drawer::backdrop, .portal-account-popup, .buddy-deck .buddy-card,
   .portal-field :is(input,textarea,select), .portal-control, .portal-primary-button, .portal-small-button,
   .portal-danger-button, .icon-button { transition: none; }
-  .portal-route, .portal-toast, .buddy-deck .buddy-card, .buddy-celebration .buddy-avatar { animation: none; }
+  .portal-route, .portal-toast, .buddy-deck .buddy-card, .buddy-celebration .buddy-avatar-anim { animation: none; }
   .buddy-card[data-decision] { transform: none; }
 }

@@ -6,6 +6,7 @@ import { notify } from "@/components/portal-feedback";
 import { PageHeader } from "@/components/ui";
 import { useEffect, useState } from "react";
 import type { ProjectReview, SessionUser, StudentProject } from "@/lib/db";
+import { Avatar } from "@/components/avatar";
 
 type ProjectView = Omit<StudentProject, "reviews"> & { reviews: (ProjectReview & { canEdit: boolean })[] };
 
@@ -194,7 +195,7 @@ export default function ProjectsPage() {
                 </span>
                 <h2 className="font-semibold text-ufe-blue dark:text-white">{p.title}</h2>
               </div>
-              <span className="text-xs text-zinc-500">Зохиогч: {p.authorName}</span>
+              <span className="inline-flex items-center gap-1.5 text-xs text-zinc-500"><Avatar name={p.authorName} size="xs" />{p.authorName}</span>
             </div>
 
             <p className="text-sm text-zinc-600 dark:text-zinc-400">{p.summary}</p>
@@ -217,7 +218,7 @@ export default function ProjectsPage() {
                   return (
                     <div key={rev.id} className="rounded-md bg-black/[.03] p-3 text-xs dark:bg-white/[.05]">
                       <div className="mb-1 flex items-center gap-2">
-                        <strong className="text-ufe-blue dark:text-white">{rev.professorName}</strong>
+                        <Avatar name={rev.professorName} size="xs" /><strong className="text-ufe-blue dark:text-white">{rev.professorName}</strong>
                         <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${v.cls}`}>{v.text}</span>
                       </div>
                       <p className="text-zinc-700 dark:text-zinc-300">{rev.comment}</p>

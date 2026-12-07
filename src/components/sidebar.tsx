@@ -7,6 +7,7 @@ import type { SessionUser, UserRole } from "@/lib/db";
 import { Icon } from "./icon";
 import { NAV_ITEMS } from "./nav-items";
 import { notify } from "./portal-feedback";
+import { Avatar } from "@/components/avatar";
 
 const ROLE_LABEL: Record<UserRole, string> = { student: "Оюутан", buddy: "Buddy", professor: "Багш", admin: "Админ" };
 const ADMIN_LINKS = [
@@ -117,7 +118,7 @@ export function AccountMenu({ user }: { user: SessionUser | null }) {
   if (!user) return <Link href="/login" className="portal-small-button"><Icon name="lock" className="size-4" />Нэвтрэх</Link>;
   return <>
     <button type="button" className="portal-account-trigger" aria-label="Хэрэглэгчийн цэс" popoverTarget={id}>
-      <span className="portal-avatar" aria-hidden="true">{user.name.trim().charAt(0)}</span>
+      <Avatar name={user.name} size="sm" />
       <span className="portal-account-name">{user.name}</span>
       <Icon name="chevron" className="portal-chevron size-4" />
     </button>

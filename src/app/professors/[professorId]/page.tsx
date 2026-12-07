@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Card, PageHeader, Section, Tag, TeacherInfoNote } from "@/components/ui";
 import { getCourses, getProfessor, getProfessors } from "@/lib/queries";
+import { Avatar } from "@/components/avatar";
 
 export async function generateStaticParams() {
   const professors = await getProfessors();
@@ -29,7 +30,10 @@ async function ProfessorDetails({ params }: Pick<PageProps<"/professors/[profess
       <p className="mb-2 text-sm text-zinc-500">
         <Link href="/professors">← Багш нар</Link>
       </p>
-      <PageHeader title={prof.name} subtitle={`${prof.title} · ${prof.department}`} />
+      <div className="flex items-start gap-4">
+        <Avatar name={prof.name} size="lg" />
+        <div className="min-w-0 flex-1"><PageHeader title={prof.name} subtitle={`${prof.title} · ${prof.department}`} /></div>
+      </div>
       <TeacherInfoNote />
 
       <Section title="Холбоо барих">

@@ -37,6 +37,8 @@ export function LoginPanel({ embedded = false, showDemo = false }: { embedded?: 
       const data = (await res.json()) as { user?: SessionUser; error?: string };
       if (!res.ok) {
         setError(data.error ?? "Нэвтрэхэд алдаа гарлаа.");
+      } else if (payload.action === "demo") {
+        window.location.replace("/");
       } else {
         router.push("/");
         router.refresh();

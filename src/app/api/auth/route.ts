@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { isSeedAccount, readDb, stripPassword, writeDb } from "@/lib/db";
-import { isDemoLoginEnabled } from "@/lib/demo-mode";
+import { isDemoDeployment, isDemoLoginEnabled } from "@/lib/demo-mode";
 import { hashPassword, isPasswordHash, verifyPassword } from "@/lib/password";
-import { endSession, getSessionFromCookie, startSession } from "@/lib/session";
+import { endSession, getSessionFromCookie, startPublicDemoSession, startSession } from "@/lib/session";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -105,7 +105,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Туршилтын эрх олдсонгүй." }, { status: 404 });
     }
     const safe = stripPassword(found);
-    return startSession(NextResponse.json({ user: safe }), safe.id);
+    const response = NextResponse.json({ user: safe });
+    return isDemoDeployment()
+      ? startPublicDemoSession(response, safe.id)
+      : startSession(response, safe.id);
   }
 
   const password = (body.password ?? "").trim();

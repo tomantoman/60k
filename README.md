@@ -32,8 +32,10 @@ The **Туршилтын эрх** buttons appear under the sign-in form on both 
 `/login`. Anyone with access to this demo can sign in as a seeded student,
 Buddy, professor, or admin. Demo mode starts with separate seed data and stores
 changes in a `demo` subdirectory of `UNIHUB_DATA_DIR` or in the system temporary
-directory by default. Use a writable persistent directory for repeatable demos.
-The JSON store requires a single server process.
+directory by default. Seeded demo sign-in works across Vercel function instances.
+Changes made during the demo still use the JSON store and can be temporary or
+different across instances. Use a persistent directory and a single server
+process for repeatable demos with saved changes.
 
 Outside demo mode, production uses the regular sign-in. Set
 `UNIHUB_ADMIN_PASSWORD` to a unique password of 16–128 characters to enable the

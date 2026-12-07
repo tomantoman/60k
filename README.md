@@ -49,6 +49,7 @@ The live demo runs on Vercel in demo mode. Set these environment variables in **
 | `UNIHUB_DEMO_MODE` | Yes, `1` | Turns on demo mode: one-click demo sign-in, temporary storage, auto-matching demo profiles |
 | `UNIHUB_SESSION_SECRET` | Recommended | Long random string used to sign login cookies. Falls back to a built-in key if missing |
 | `UNIHUB_ADMIN_PASSWORD` | Optional | 16–128 characters. Lets the seeded admin sign in with a password outside demo mode |
+| `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (or `KV_REST_API_URL` + `KV_REST_API_TOKEN`) | Recommended on Vercel | Shared storage so changes are saved permanently across instances. Added automatically when you connect Upstash for Redis in Vercel → Storage |
 | `UNIHUB_DATA_DIR` | Optional | Folder for the JSON data file. Defaults to `data/` (or the system temp folder in demo mode) |
 
 To try demo mode locally (PowerShell):
@@ -72,7 +73,11 @@ npm run start
 
 In demo mode, the Buddy profiles of Б.Тэмүүжин and Б.Түвшинбаяр like back automatically, so a newly registered account can show a match straight away.
 
-### Known limitations of demo mode
+### Storage
+
+With Upstash Redis connected, all data is shared by every server instance and is permanent. Without it, data lives in a JSON file (see below).
+
+### Known limitations without Redis
 
 The app stores everything in one JSON file. On Vercel that file lives in temporary storage, and each server instance has its own copy:
 

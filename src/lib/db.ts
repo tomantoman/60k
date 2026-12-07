@@ -586,35 +586,61 @@ function cloneInitial(): DbSchema {
   return JSON.parse(JSON.stringify(INITIAL_DB)) as DbSchema;
 }
 
-export async function readPersistedDb(): Promise<DbSchema> {
+/**
+ * Shared storage for deployments with several server instances (Vercel): when Upstash Redis is
+ * connected (Vercel Marketplace -> Upstash for Redis), the whole JSON database is kept under one
+ * Redis key so every instance sees the same data. Without it, the local JSON file is used.
+ */
+const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
+const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+const REDIS_KEY = isDemoDeployment() ? "ism-portal:db:demo" : "ism-portal:db";
+export const usesSharedStorage = () => !!(REDIS_URL && REDIS_TOKEN);
+
+async function redis(command: string[]): Promise<unknown> {
+  const res = await fetch(REDIS_URL!, { method: "POST", headers: { Authorization: `Bearer ${REDIS_TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify(command), cache: "no-store" });
+  const data = (await res.json()) as { result?: unknown; error?: string };
+  if (!res.ok || data.error) throw new Error("Redis: " + (data.error ?? res.status));
+  return data.result;
+}
+
+async function loadRaw(): Promise<string | null> {
+  if (usesSharedStorage()) return (await redis(["GET", REDIS_KEY])) as string | null;
   try {
-    const raw = await fs.readFile(DB_PATH, "utf8");
-    const parsed = JSON.parse(raw) as Partial<DbSchema>;
-    return {
-      ...cloneInitial(),
-      ...parsed,
-    };
+    return await fs.readFile(DB_PATH, "utf8");
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    const initial = cloneInitial();
-    if (isDemoDeployment()) {
-      const samples = [
-        { userId: "u-student-1", name: "Демо · Тэмүүлэн", skills: ["SQL", "Python"], interests: ["Өгөгдөл"], collaboration: ["study", "project"] as BuddyCollaboration[] },
-        { userId: "u-buddy-tuvshin", name: "Демо · Наран", skills: ["SQL", "Figma"], interests: ["Дизайн", "Өгөгдөл"], collaboration: ["project", "thesis"] as BuddyCollaboration[] },
-      ];
-      for (const sample of samples) {
-        const account = initial.users.find((user) => user.id === sample.userId);
-        if (!account) continue;
-        initial.studyProfiles.unshift({ ...sample, name: account.name, id: "demo-buddy-" + account.id, email: account.email, year: account.year ?? 2, age: 19,
-          group: "Өдрийн хөтөлбөр", program: "ISM", courses: ["ISM221"], studyStyle: "Багаар суралцах", bio: "Хичээлийн сэдвээ багаар давтах дуртай.",
-          goal: "Сургалтын төсөл дээр хамтарч ажиллах" });
-      }
-    }
-    return initial;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
   }
 }
 
+function initialDb(): DbSchema {
+  const initial = cloneInitial();
+  if (isDemoDeployment()) {
+    const samples = [
+      { userId: "u-student-1", name: "Демо · Тэмүүлэн", skills: ["SQL", "Python"], interests: ["Өгөгдөл"], collaboration: ["study", "project"] as BuddyCollaboration[] },
+      { userId: "u-buddy-tuvshin", name: "Демо · Наран", skills: ["SQL", "Figma"], interests: ["Дизайн", "Өгөгдөл"], collaboration: ["project", "thesis"] as BuddyCollaboration[] },
+    ];
+    for (const sample of samples) {
+      const account = initial.users.find((user) => user.id === sample.userId);
+      if (!account) continue;
+      initial.studyProfiles.unshift({ ...sample, name: account.name, id: "demo-buddy-" + account.id, email: account.email, year: account.year ?? 2, age: 19,
+        group: "Өдрийн хөтөлбөр", program: "ISM", courses: ["ISM221"], studyStyle: "Багаар суралцах", bio: "Хичээлийн сэдвээ багаар давтах дуртай.",
+        goal: "Сургалтын төсөл дээр хамтарч ажиллах" });
+    }
+  }
+  return initial;
+}
+
+export async function readPersistedDb(): Promise<DbSchema> {
+  const raw = await loadRaw();
+  if (raw === null) return initialDb();
+  return { ...cloneInitial(), ...(JSON.parse(raw) as Partial<DbSchema>) };
+}
+
 export function readDb() {
+  // Shared storage: read fresh on every request so changes from other instances are seen.
+  if (usesSharedStorage()) return readPersistedDb();
   loadedDb ??= readPersistedDb().catch((error) => {
     loadedDb = undefined;
     throw error;
@@ -625,6 +651,7 @@ export function readDb() {
 export async function writeDb(db: DbSchema): Promise<void> {
   const snapshot = JSON.stringify(db, null, 2);
   const write = pendingWrite.then(async () => {
+    if (usesSharedStorage()) { await redis(["SET", REDIS_KEY, snapshot]); return; }
     await fs.mkdir(DB_DIR, { recursive: true });
     const temporaryPath = path.join(DB_DIR, `.db-${randomUUID()}.tmp`);
     try {

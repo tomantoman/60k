@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RequestButton } from "@/components/request-modal";
 import { Card, PageHeader, Section, Tag } from "@/components/ui";
+import { getBuddyRatings } from "@/lib/db";
 import { getCoursesByIds, getMentor, getMentors } from "@/lib/queries";
 import type { Course } from "@/lib/types";
 
@@ -12,7 +13,7 @@ export async function generateStaticParams() {
 
 export default async function MentorPage({ params }: PageProps<"/mentors/[mentorId]">) {
   const { mentorId } = await params;
-  const mentor = await getMentor(mentorId);
+  const [mentor, ratings] = await Promise.all([getMentor(mentorId), getBuddyRatings()]);
   if (!mentor) notFound();
 
   const courses = await getCoursesByIds([
@@ -23,15 +24,19 @@ export default async function MentorPage({ params }: PageProps<"/mentors/[mentor
   const mentoredCourses = mentor.mentorsCourseIds
     .map((id) => course(id))
     .filter((c): c is Course => Boolean(c));
+  const ratingInfo = ratings[mentor.id];
 
   return (
     <>
       <p className="mb-2 text-sm text-zinc-500">
-        <Link href="/mentors" className="hover:underline">← Ур чадвартай оюутнууд</Link>
+        <Link href="/mentors" className="hover:underline">← Buddy</Link>
       </p>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex-1">
-          <PageHeader title={mentor.name} subtitle={`${mentor.program} · ${mentor.year}-р курс`} />
+          <PageHeader
+            title={mentor.name}
+            subtitle={`${mentor.program} · ${mentor.year}-р курс${ratingInfo ? ` · ★ ${ratingInfo.avg}/5 (${ratingInfo.count} үнэлгээ)` : ""}`}
+          />
         </div>
         <RequestButton
           mentorId={mentor.id}
@@ -96,6 +101,19 @@ export default async function MentorPage({ params }: PageProps<"/mentors/[mentor
           </Card>
         </Section>
       </div>
+
+      {ratingInfo && ratingInfo.feedbacks.length > 0 && (
+        <Section title="Оюутнуудын сэтгэгдэл">
+          <div className="divide-y divide-black/10 rounded-lg border border-black/10 bg-surface dark:divide-white/10 dark:border-white/15">
+            {ratingInfo.feedbacks.map((fb, idx) => (
+              <div key={idx} className="p-4 text-sm">
+                <span className="font-semibold text-amber-700 dark:text-amber-300">★ {fb.rating}/5</span>{" "}
+                <span className="text-zinc-700 dark:text-zinc-300">{fb.comment}</span>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
     </>
   );
 }

@@ -1,6 +1,9 @@
+import { Suspense } from "react";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { RequestButton } from "@/components/request-modal";
 import { ListContainer, ListRow, PageHeader, SEMESTER_LABEL, Tag } from "@/components/ui";
+import { getBuddyRatings, readDb, type SessionUser } from "@/lib/db";
 import { getCourses, getMentors, getProfessors } from "@/lib/queries";
 import type { Course, Support } from "@/lib/types";
 
@@ -13,27 +16,199 @@ function worst(course: Course, os: "windows" | "mac"): Support {
 
 const OS_TAG: Record<Support, string> = { native: "✓", partial: "~", none: "✗" };
 
-export default async function Home() {
-  const [courses, professors, skilledStudents] = await Promise.all([
+export default function Home() {
+  return (
+    <Suspense fallback={<div className="text-sm text-zinc-500">Ачааллаж байна...</div>}>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+async function HomeContent() {
+  const [courses, professors, buddies, ratings, db, store] = await Promise.all([
     getCourses(),
     getProfessors(),
     getMentors(),
+    getBuddyRatings(),
+    readDb(),
+    cookies(),
   ]);
+
+  let user: SessionUser | null = null;
+  try {
+    const raw = store.get("ufe_ism_user")?.value;
+    if (raw) {
+      const parsed = JSON.parse(raw) as SessionUser;
+      user = db.users.find((u) => u.email === parsed.email) ?? parsed;
+    }
+  } catch {
+    user = null;
+  }
 
   const courseById = (id: string) => courses.find((c) => c.id === id);
 
-  // Rank skilled students by highest average skill level
-  const rankedStudents = [...skilledStudents].sort((a, b) => {
+  const rankedBuddies = [...buddies].sort((a, b) => {
+    const rA = ratings[a.id]?.avg ?? 0;
+    const rB = ratings[b.id]?.avg ?? 0;
+    if (rB !== rA) return rB - rA;
     const avgA = a.skills.reduce((s, x) => s + x.level, 0) / Math.max(1, a.skills.length);
     const avgB = b.skills.reduce((s, x) => s + x.level, 0) / Math.max(1, b.skills.length);
     return avgB - avgA;
   });
 
+  // 1. Professor Dashboard
+  if (user?.role === "professor") {
+    const unreviewed = db.projects.filter((p) => p.reviews.length === 0);
+    return (
+      <div className="space-y-8">
+        <PageHeader
+          title={`Сайн байна уу, ${user.name}`}
+          subtitle="Багшийн хяналтын самбар — Төслийн сан болон оюутны бүтээлүүдийг хянах, үнэлгээ өгөх."
+        />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Link href="/projects" className="rounded-lg border border-black/10 bg-surface p-4 dark:border-white/15">
+            <div className="text-2xl font-bold text-ufe-blue dark:text-white">{db.projects.length}</div>
+            <div className="text-xs text-zinc-500">Нийт төсөл (Төслийн сан)</div>
+          </Link>
+          <Link href="/projects" className="rounded-lg border border-black/10 bg-surface p-4 dark:border-white/15">
+            <div className="text-2xl font-bold text-amber-600">{unreviewed.length}</div>
+            <div className="text-xs text-zinc-500">Шүүмж хүлээж буй төсөл</div>
+          </Link>
+          <Link href="/courses" className="rounded-lg border border-black/10 bg-surface p-4 dark:border-white/15">
+            <div className="text-2xl font-bold text-ufe-blue dark:text-white">{courses.length}</div>
+            <div className="text-xs text-zinc-500">Тэнхимийн хичээл</div>
+          </Link>
+        </div>
+
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-ufe-blue dark:text-white">Төслийн сан — Шинэ төслүүд</h2>
+            <Link href="/projects" className="text-xs font-semibold text-ufe-blue hover:underline dark:text-ufe-yellow">
+              Төслийн сан руу орох →
+            </Link>
+          </div>
+          <ListContainer>
+            {db.projects.map((p) => (
+              <ListRow key={p.id} href="/projects">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-ufe-blue dark:text-ufe-yellow">{p.courseCode}</span>
+                    <h3 className="font-semibold">{p.title}</h3>
+                  </div>
+                  <p className="mt-0.5 line-clamp-1 text-sm text-zinc-600 dark:text-zinc-400">{p.summary}</p>
+                </div>
+                <span className="shrink-0 text-xs font-medium text-zinc-500">
+                  {p.reviews.length > 0 ? `${p.reviews.length} шүүмжтэй` : "Шүүмж хүлээж буй"}
+                </span>
+              </ListRow>
+            ))}
+          </ListContainer>
+        </section>
+      </div>
+    );
+  }
+
+  // 2. Buddy Dashboard
+  if (user?.role === "buddy") {
+    const incoming = db.requests.filter((r) => !user.mentorId || r.toMentorId === user.mentorId);
+    const pendingCount = incoming.filter((r) => r.status === "pending").length;
+    const myRating = user.mentorId && ratings[user.mentorId] ? ratings[user.mentorId].avg : 4.5;
+    const eligibleInternships = db.internships.filter((i) => myRating >= i.minRating);
+
+    return (
+      <div className="space-y-8">
+        <PageHeader
+          title={`Buddy самбар — ${user.name}`}
+          subtitle="Ирсэн тусламжийн хүсэлтүүд, таны үнэлгээ болон дадлагын боломжууд."
+        />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Link href="/requests" className="rounded-lg border border-black/10 bg-surface p-4 dark:border-white/15">
+            <div className="text-2xl font-bold text-amber-600">{pendingCount}</div>
+            <div className="text-xs text-zinc-500">Шинэ хүсэлт</div>
+          </Link>
+          <Link href="/requests" className="rounded-lg border border-black/10 bg-surface p-4 dark:border-white/15">
+            <div className="text-2xl font-bold text-ufe-blue dark:text-white">{incoming.length}</div>
+            <div className="text-xs text-zinc-500">Нийт хүсэлт</div>
+          </Link>
+          <div className="rounded-lg border border-black/10 bg-surface p-4 dark:border-white/15">
+            <div className="text-2xl font-bold text-ufe-blue dark:text-ufe-yellow">★ {myRating}/5</div>
+            <div className="text-xs text-zinc-500">Таны Buddy үнэлгээ</div>
+          </div>
+          <Link href="/internships" className="rounded-lg border border-black/10 bg-surface p-4 dark:border-white/15">
+            <div className="text-2xl font-bold text-green-700 dark:text-green-400">{eligibleInternships.length}</div>
+            <div className="text-xs text-zinc-500">Боломжит дадлага</div>
+          </Link>
+        </div>
+
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-ufe-blue dark:text-white">Сүүлийн хүсэлтүүд</h2>
+            <Link href="/requests" className="text-xs font-semibold text-ufe-blue hover:underline dark:text-ufe-yellow">
+              Бүх хүсэлт →
+            </Link>
+          </div>
+          <ListContainer>
+            {incoming.slice(0, 5).map((r) => (
+              <ListRow key={r.id} href="/requests">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-ufe-blue dark:text-ufe-yellow">{r.courseCode}</span>
+                    <span className="font-semibold">{r.fromName}</span>
+                  </div>
+                  <p className="mt-0.5 line-clamp-1 text-sm text-zinc-600 dark:text-zinc-400">{r.message}</p>
+                </div>
+                <Tag>{r.status}</Tag>
+              </ListRow>
+            ))}
+          </ListContainer>
+        </section>
+      </div>
+    );
+  }
+
+  // 3. Admin Dashboard
+  if (user?.role === "admin") {
+    const pendingBuddies = db.users.filter((u) => u.buddyStatus === "pending");
+    return (
+      <div className="space-y-8">
+        <PageHeader
+          title="Админ хяналтын самбар"
+          subtitle="Buddy хүсэлтүүдийг баталгаажуулах болон системийн ерөнхий мэдээлэл."
+        />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Link href="/admin" className="rounded-lg border border-black/10 bg-surface p-4 dark:border-white/15">
+            <div className="text-2xl font-bold text-amber-600">{pendingBuddies.length}</div>
+            <div className="text-xs text-zinc-500">Хүлээгдэж буй Buddy</div>
+          </Link>
+          <div className="rounded-lg border border-black/10 bg-surface p-4 dark:border-white/15">
+            <div className="text-2xl font-bold text-ufe-blue dark:text-white">{db.users.length}</div>
+            <div className="text-xs text-zinc-500">Нийт хэрэглэгч</div>
+          </div>
+          <Link href="/requests" className="rounded-lg border border-black/10 bg-surface p-4 dark:border-white/15">
+            <div className="text-2xl font-bold text-ufe-blue dark:text-white">{db.requests.length}</div>
+            <div className="text-xs text-zinc-500">Нийт хүсэлт</div>
+          </Link>
+          <Link href="/projects" className="rounded-lg border border-black/10 bg-surface p-4 dark:border-white/15">
+            <div className="text-2xl font-bold text-ufe-blue dark:text-white">{db.projects.length}</div>
+            <div className="text-xs text-zinc-500">Төслийн сан</div>
+          </Link>
+        </div>
+        <Link
+          href="/admin"
+          className="inline-block rounded-md bg-ufe-blue px-4 py-2 text-sm font-semibold text-white hover:bg-ufe-blue-deep"
+        >
+          Админ самбар руу орох →
+        </Link>
+      </div>
+    );
+  }
+
+  // 4. Student & Guest Dashboard
   return (
     <div className="space-y-8">
       <PageHeader
         title="Мэдээллийн системийн менежмент"
-        subtitle="Хичээлийн мэдээлэл, багш нарын заах арга барил, ур чадвартай оюутнуудтай холбогдох портал."
+        subtitle="Хичээлийн мэдээлэл, багш нарын заах арга барил, Buddy оюутнууд болон хамт суралцах платформ."
       />
 
       {/* Quick overview stats */}
@@ -56,27 +231,25 @@ export default async function Home() {
           href="/mentors"
           className="rounded-lg border border-black/10 bg-surface px-4 py-3 transition-colors hover:border-ufe-blue/40 dark:border-white/15"
         >
-          <div className="text-xl font-bold text-ufe-blue dark:text-white">{skilledStudents.length}</div>
-          <div className="text-xs text-zinc-500">Ур чадвартай оюутан</div>
+          <div className="text-xl font-bold text-ufe-blue dark:text-white">{buddies.length}</div>
+          <div className="text-xs text-zinc-500">Buddy оюутан</div>
         </Link>
         <Link
-          href="/requests"
+          href="/match"
           className="rounded-lg border border-black/10 bg-surface px-4 py-3 transition-colors hover:border-ufe-blue/40 dark:border-white/15"
         >
-          <div className="text-xl font-bold text-ufe-blue dark:text-ufe-yellow">Хүсэлт</div>
-          <div className="text-xs text-zinc-500">Зөвлөгөө авах / хариулах</div>
+          <div className="text-xl font-bold text-ufe-blue dark:text-ufe-yellow">{db.studyProfiles.length}</div>
+          <div className="text-xs text-zinc-500">Хамт суралцах</div>
         </Link>
       </div>
 
-      {/* Skilled students with inline skill rankings */}
+      {/* Buddies with inline skill rankings */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-ufe-blue dark:text-white">
-              Ур чадвартай оюутнууд (Чансаа)
-            </h2>
+            <h2 className="text-lg font-bold text-ufe-blue dark:text-white">Buddy оюутнууд (Чансаа)</h2>
             <p className="text-xs text-zinc-500">
-              Ур чадварын үнэлгээг шууд харж, зөвлөгөө авах хүсэлт илгээнэ үү.
+              Ур чадварын үнэлгээг шууд харж, хүсэлт илгээнэ үү.
             </p>
           </div>
           <Link href="/mentors" className="text-xs font-semibold text-ufe-blue hover:underline dark:text-ufe-yellow">
@@ -85,10 +258,12 @@ export default async function Home() {
         </div>
 
         <ListContainer>
-          {rankedStudents.map((student, idx) => {
+          {rankedBuddies.map((student, idx) => {
             const studentCourses = student.mentorsCourseIds
               .map((id) => courseById(id))
               .filter((c): c is Course => Boolean(c));
+            const ratingInfo = ratings[student.id];
+
             return (
               <div
                 key={student.id}
@@ -105,6 +280,11 @@ export default async function Home() {
                     >
                       {student.name}
                     </Link>
+                    {ratingInfo && (
+                      <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                        ★ {ratingInfo.avg}/5 ({ratingInfo.count})
+                      </span>
+                    )}
                     <span className="text-xs text-zinc-500">
                       {student.program} · {student.year}-р курс
                     </span>

@@ -1,18 +1,37 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-export type UserRole = "student" | "skilled";
+export type UserRole = "student" | "buddy" | "professor" | "admin";
+export type BuddyStatus = "none" | "pending" | "approved" | "rejected";
 
-export interface SessionUser {
+export interface UserAccount {
   id: string;
   name: string;
   email: string;
+  password: string;
   role: UserRole;
-  /** Linked skilled-student profile id from mock-data.ts, when role === "skilled" */
+  age?: number;
+  year?: number;
+  program?: string;
+  /** For buddies */
   mentorId?: string;
+  /** For students applying to become a buddy */
+  buddyStatus: BuddyStatus;
+  buddyCourses?: string[];
+  buddyBio?: string;
+  /** For professors */
+  professorId?: string;
 }
 
+export type SessionUser = Omit<UserAccount, "password">;
+
 export type RequestStatus = "pending" | "accepted" | "completed" | "declined";
+
+export interface RequestFeedback {
+  rating: number; // 1..5
+  comment: string;
+  createdAt: string;
+}
 
 export interface HelpRequest {
   id: string;
@@ -21,20 +40,159 @@ export interface HelpRequest {
   toMentorId: string;
   toMentorName: string;
   courseCode: string;
+  helpTypes: string[];
   message: string;
   status: RequestStatus;
   reply?: string;
+  feedback?: RequestFeedback;
   createdAt: string;
 }
 
+export interface StudyProfile {
+  id: string;
+  name: string;
+  email: string;
+  age: number;
+  year: number;
+  program: string;
+  courses: string[];
+  studyStyle: string;
+  goal: string;
+  matchedByMe?: boolean;
+}
+
+export interface ChatMessage {
+  id: string;
+  channelId: string; // e.g. "group:ISM221" or "dm:u-student-1:u-buddy-tuvshin"
+  senderName: string;
+  senderEmail: string;
+  senderRole: UserRole;
+  text: string;
+  createdAt: string;
+}
+
+export interface ProjectReview {
+  id: string;
+  professorName: string;
+  professorEmail: string;
+  comment: string;
+  verdict: "approved" | "needs_work" | "featured";
+  createdAt: string;
+}
+
+export interface StudentProject {
+  id: string;
+  title: string;
+  courseCode: string;
+  authorName: string;
+  authorEmail: string;
+  summary: string;
+  repoUrl?: string;
+  reviews: ProjectReview[];
+  createdAt: string;
+}
+
+export interface InternshipListing {
+  id: string;
+  company: string;
+  role: string;
+  minRating: number;
+  skills: string[];
+  location: string;
+  paid: boolean;
+  applicants: string[]; // user emails
+}
+
 interface DbSchema {
+  users: UserAccount[];
   requests: HelpRequest[];
+  studyProfiles: StudyProfile[];
+  matches: Record<string, string[]>; // userEmail -> matched profileIds
+  messages: ChatMessage[];
+  projects: StudentProject[];
+  internships: InternshipListing[];
 }
 
 const DB_DIR = path.join(process.cwd(), "data");
 const DB_PATH = path.join(DB_DIR, "db.json");
 
 const INITIAL_DB: DbSchema = {
+  users: [
+    {
+      id: "u-student-1",
+      name: "Э.Цогт-Очир",
+      email: "b25fa1789@ufe.edu.mn",
+      password: "1234",
+      role: "student",
+      age: 19,
+      year: 2,
+      program: "Мэдээллийн системийн менежмент",
+      buddyStatus: "none",
+    },
+    {
+      id: "u-student-2",
+      name: "М.Сарнай",
+      email: "b25fa1412@ufe.edu.mn",
+      password: "1234",
+      role: "student",
+      age: 19,
+      year: 2,
+      program: "Мэдээллийн системийн менежмент",
+      buddyStatus: "pending",
+      buddyCourses: ["ISM221", "EIWD215"],
+      buddyBio: "Вэб хөгжүүлэлт болон HTML/CSS/JS дээр анхан шатны оюутнуудад тусалж чадна.",
+    },
+    {
+      id: "u-buddy-tuvshin",
+      name: "Б.Түвшинбаяр",
+      email: "tuvshin@ufe.edu.mn",
+      password: "1234",
+      role: "buddy",
+      age: 21,
+      year: 4,
+      program: "Мэдээллийн системийн менежмент",
+      mentorId: "m-tuvshin",
+      buddyStatus: "approved",
+    },
+    {
+      id: "u-buddy-nomin",
+      name: "Э.Номин-Эрдэнэ",
+      email: "b23fa1042@ufe.edu.mn",
+      password: "1234",
+      role: "buddy",
+      age: 20,
+      year: 3,
+      program: "Мэдээллийн системийн менежмент",
+      mentorId: "m-nomin",
+      buddyStatus: "approved",
+    },
+    {
+      id: "u-prof-erdenetsetseg",
+      name: "Г.ЭРДЭНЭЦЭЦЭГ",
+      email: "erdenetsetseg.g@ufe.edu.mn",
+      password: "1234",
+      role: "professor",
+      professorId: "p-erdenetsetseg",
+      buddyStatus: "none",
+    },
+    {
+      id: "u-prof-erdenesaikhan",
+      name: "Л.ЭРДЭНЭСАЙХАН",
+      email: "erdenesaikhan.l@ufe.edu.mn",
+      password: "1234",
+      role: "professor",
+      professorId: "p-erdenesaikhan",
+      buddyStatus: "none",
+    },
+    {
+      id: "u-admin",
+      name: "ISMD Админ",
+      email: "admin@ufe.edu.mn",
+      password: "admin123",
+      role: "admin",
+      buddyStatus: "none",
+    },
+  ],
   requests: [
     {
       id: "req-1",
@@ -43,9 +201,15 @@ const INITIAL_DB: DbSchema = {
       toMentorId: "m-tuvshin",
       toMentorName: "Б.Түвшинбаяр",
       courseCode: "DBM121",
-      message: "SQL JOIN болон нормчлолын (3NF) даалгавар дээр зөвлөгөө авч болох уу?",
-      status: "accepted",
-      reply: "Болно шүү! Мягмар гарагт 16:30-аас B702 хавьцаа уулзъя.",
+      helpTypes: ["Лаборатори / Даалгавар", "Ойлгогдохгүй сэдэв"],
+      message: "SQL JOIN болон 3NF нормчлол дээр жишээ тайлбар авъя.",
+      status: "completed",
+      reply: "Мягмар гарагт 16:30-аас B702 хавьцаа уулзаж тайлбарласан.",
+      feedback: {
+        rating: 5,
+        comment: "Маш ойлгомжтой, жишээн дээр сайн тайлбарлаж өгсөн!",
+        createdAt: "2026-12-06T12:00:00.000Z",
+      },
       createdAt: "2026-12-06T10:30:00.000Z",
     },
     {
@@ -55,80 +219,210 @@ const INITIAL_DB: DbSchema = {
       toMentorId: "m-nomin",
       toMentorName: "Э.Номин-Эрдэнэ",
       courseCode: "CGR431",
-      message: "Figma дээр auto-layout болон дизайн системээ яаж цэгцтэй хийх вэ?",
-      status: "pending",
+      helpTypes: ["Төслийн зөвлөгөө"],
+      message: "Figma дээр auto-layout болон дизайн системээ цэгцлэхэд зөвлөгөө хэрэгтэй байна.",
+      status: "accepted",
+      reply: "Лхагва 15:00-аас Figma файлаа хуваалцаад хамт харъя.",
+      feedback: {
+        rating: 5,
+        comment: "UI компонентуудыг хэрхэн зөв бүтэцлэхийг хурдан ойлгосон.",
+        createdAt: "2026-12-07T06:00:00.000Z",
+      },
       createdAt: "2026-12-07T04:15:00.000Z",
+    },
+  ],
+  studyProfiles: [
+    {
+      id: "sp-1",
+      name: "М.Сарнай",
+      email: "b25fa1412@ufe.edu.mn",
+      age: 19,
+      year: 2,
+      program: "ISM",
+      courses: ["ISA231", "SWE331", "EIWD215"],
+      studyStyle: "Орой 18:00-20:00 номын санд эсвэл Discord дээр хамт код бичих",
+      goal: "Шалгалтад хамт бэлдэх, лабораторийн даалгавар хуваалцах",
+    },
+    {
+      id: "sp-2",
+      name: "Б.Тэмүүлэн",
+      email: "b25fa1603@ufe.edu.mn",
+      age: 19,
+      year: 2,
+      program: "ISM",
+      courses: ["APF221", "DBM121", "ISA231"],
+      studyStyle: "Өдрийн цагаар B байранд хамт бодлого бодох",
+      goal: "Алгоритм ба SQL дадлага хамт хийх",
+    },
+    {
+      id: "sp-3",
+      name: "Г.Анужин",
+      email: "b24fa1190@ufe.edu.mn",
+      age: 20,
+      year: 3,
+      program: "ISM",
+      courses: ["ISA332", "SWE331", "DBP221"],
+      studyStyle: "Амралтын өдрүүдэд онлайн уулзаж төсөл дээр суух",
+      goal: "Python өгөгдлийн шинжилгээ ба бизнесийн шинжилгээний баг бүрдүүлэх",
+    },
+  ],
+  matches: {},
+  messages: [
+    {
+      id: "msg-1",
+      channelId: "group:ISM-General",
+      senderName: "Б.Түвшинбаяр",
+      senderEmail: "tuvshin@ufe.edu.mn",
+      senderRole: "buddy",
+      text: "Сайн байцгаана уу! DBM121 болон APF221 дээр асуух зүйл байвал энд эсвэл хүсэлтээр бичээрэй.",
+      createdAt: "2026-12-07T03:00:00.000Z",
+    },
+    {
+      id: "msg-2",
+      channelId: "group:ISM221",
+      senderName: "Э.Номин-Эрдэнэ",
+      senderEmail: "b23fa1042@ufe.edu.mn",
+      senderRole: "buddy",
+      text: "ISM221-ийн бие даалт дээр бизнес процесс диаграмм зурах жишээ хэрэгтэй хүн байна уу?",
+      createdAt: "2026-12-07T04:30:00.000Z",
+    },
+  ],
+  projects: [
+    {
+      id: "proj-1",
+      title: "UFE Оюутны хичээлийн хуваарь ба тэмдэглэлийн вэб апп",
+      courseCode: "SWE334",
+      authorName: "Э.Цогт-Очир",
+      authorEmail: "b25fa1789@ufe.edu.mn",
+      summary: "Next.js болон PostgreSQL ашиглан оюутнууд хичээлийн даалгавар, дедлайнаа нэг дор хянах систем.",
+      repoUrl: "https://github.com/tomantoman/60k",
+      reviews: [
+        {
+          id: "rev-1",
+          professorName: "Г.ЭРДЭНЭЦЭЦЭГ",
+          professorEmail: "erdenetsetseg.g@ufe.edu.mn",
+          comment: "Маш хэрэгцээтэй санаа байна. Өгөгдлийн сангийн ER диаграммаа нэмж хавсаргавал бүр сайн.",
+          verdict: "approved",
+          createdAt: "2026-12-06T09:00:00.000Z",
+        },
+      ],
+      createdAt: "2026-12-05T15:00:00.000Z",
+    },
+    {
+      id: "proj-2",
+      title: "Автобусны чиглэл ба цагийн ачаалал таамаглах Python загвар",
+      courseCode: "DBP221",
+      authorName: "М.Сарнай",
+      authorEmail: "b25fa1412@ufe.edu.mn",
+      summary: "Улаанбаатар хотын нийтийн тээврийн нээлттэй өгөгдөл дээр Pandas/Scikit-learn ашиглан ачаалал шинжлэх.",
+      repoUrl: "https://github.com/example/ub-bus-ml",
+      reviews: [],
+      createdAt: "2026-12-07T02:00:00.000Z",
+    },
+  ],
+  internships: [
+    {
+      id: "int-1",
+      company: "Голомт Банк · Дижитал Банк",
+      role: "Junior Data & BI Intern",
+      minRating: 4.0,
+      skills: ["SQL", "Python", "Power BI"],
+      location: "Улаанбаатар (Төв оффис)",
+      paid: true,
+      applicants: [],
+    },
+    {
+      id: "int-2",
+      company: "Unitel Group",
+      role: "Frontend / UX Engineering Intern",
+      minRating: 4.5,
+      skills: ["React / Next.js", "Figma", "TypeScript"],
+      location: "Улаанбаатар (Hybrid)",
+      paid: true,
+      applicants: [],
+    },
+    {
+      id: "int-3",
+      company: "AND Global",
+      role: "Software & Systems Analyst Intern",
+      minRating: 4.2,
+      skills: ["Системийн шинжилгээ", "API", "Git"],
+      location: "Улаанбаатар",
+      paid: true,
+      applicants: [],
     },
   ],
 };
 
-export const DEMO_USERS: SessionUser[] = [
-  {
-    id: "u-student-1",
-    name: "Э.Цогт-Очир",
-    email: "b25fa1789@ufe.edu.mn",
-    role: "student",
-  },
-  {
-    id: "u-skilled-tuvshin",
-    name: "Б.Түвшинбаяр",
-    email: "tuvshin@ufe.edu.mn",
-    role: "skilled",
-    mentorId: "m-tuvshin",
-  },
-  {
-    id: "u-skilled-nomin",
-    name: "Э.Номин-Эрдэнэ",
-    email: "b23fa1042@ufe.edu.mn",
-    role: "skilled",
-    mentorId: "m-nomin",
-  },
-];
+// In-memory fallback when filesystem is read-only (e.g. serverless deployment)
+let memoryDb: DbSchema | null = null;
 
-async function ensureDb(): Promise<DbSchema> {
+function cloneInitial(): DbSchema {
+  return JSON.parse(JSON.stringify(INITIAL_DB)) as DbSchema;
+}
+
+export async function readDb(): Promise<DbSchema> {
+  if (memoryDb) return memoryDb;
   try {
     const raw = await fs.readFile(DB_PATH, "utf8");
-    return JSON.parse(raw) as DbSchema;
+    const parsed = JSON.parse(raw) as Partial<DbSchema>;
+    const merged: DbSchema = {
+      ...cloneInitial(),
+      ...parsed,
+    };
+    memoryDb = merged;
+    return merged;
   } catch {
-    await fs.mkdir(DB_DIR, { recursive: true });
-    await fs.writeFile(DB_PATH, JSON.stringify(INITIAL_DB, null, 2), "utf8");
-    return INITIAL_DB;
+    const init = cloneInitial();
+    memoryDb = init;
+    try {
+      await fs.mkdir(DB_DIR, { recursive: true });
+      await fs.writeFile(DB_PATH, JSON.stringify(init, null, 2), "utf8");
+    } catch {
+      // Read-only filesystem: memoryDb remains active
+    }
+    return init;
   }
 }
 
-async function writeDb(db: DbSchema): Promise<void> {
-  await fs.mkdir(DB_DIR, { recursive: true });
-  await fs.writeFile(DB_PATH, JSON.stringify(db, null, 2), "utf8");
+export async function writeDb(db: DbSchema): Promise<void> {
+  memoryDb = db;
+  try {
+    await fs.mkdir(DB_DIR, { recursive: true });
+    await fs.writeFile(DB_PATH, JSON.stringify(db, null, 2), "utf8");
+  } catch {
+    // Ignore write error on read-only FS; memoryDb already updated
+  }
+}
+
+export function stripPassword(u: UserAccount): SessionUser {
+  const { password: _pw, ...rest } = u;
+  void _pw;
+  return rest;
 }
 
 export async function listRequests(): Promise<HelpRequest[]> {
-  const db = await ensureDb();
+  const db = await readDb();
   return [...db.requests].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function createRequest(
-  input: Omit<HelpRequest, "id" | "status" | "createdAt">
-): Promise<HelpRequest> {
-  const db = await ensureDb();
-  const item: HelpRequest = {
-    ...input,
-    id: `req-${Date.now()}`,
-    status: "pending",
-    createdAt: new Date().toISOString(),
-  };
-  db.requests.unshift(item);
-  await writeDb(db);
-  return item;
-}
-
-export async function updateRequest(
-  id: string,
-  patch: { status?: RequestStatus; reply?: string }
-): Promise<HelpRequest | null> {
-  const db = await ensureDb();
-  const idx = db.requests.findIndex((r) => r.id === id);
-  if (idx === -1) return null;
-  db.requests[idx] = { ...db.requests[idx], ...patch };
-  await writeDb(db);
-  return db.requests[idx];
+export async function getBuddyRatings(): Promise<Record<string, { avg: number; count: number; feedbacks: RequestFeedback[] }>> {
+  const db = await readDb();
+  const map: Record<string, { sum: number; count: number; feedbacks: RequestFeedback[] }> = {};
+  for (const r of db.requests) {
+    if (!r.feedback) continue;
+    if (!map[r.toMentorId]) map[r.toMentorId] = { sum: 0, count: 0, feedbacks: [] };
+    map[r.toMentorId].sum += r.feedback.rating;
+    map[r.toMentorId].count += 1;
+    map[r.toMentorId].feedbacks.push(r.feedback);
+  }
+  const out: Record<string, { avg: number; count: number; feedbacks: RequestFeedback[] }> = {};
+  for (const [k, v] of Object.entries(map)) {
+    out[k] = {
+      avg: Number((v.sum / v.count).toFixed(1)),
+      count: v.count,
+      feedbacks: v.feedbacks,
+    };
+  }
+  return out;
 }

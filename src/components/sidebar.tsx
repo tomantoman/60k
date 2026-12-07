@@ -3,8 +3,15 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { SessionUser } from "@/lib/db";
+import type { SessionUser, UserRole } from "@/lib/db";
 import { NAV_ITEMS } from "./nav-items";
+
+const ROLE_LABEL: Record<UserRole, string> = {
+  student: "Оюутан",
+  buddy: "Buddy",
+  professor: "Багш",
+  admin: "Админ",
+};
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -75,7 +82,7 @@ export function Sidebar() {
               <Link
                 href="/"
                 onClick={() => setOpen(false)}
-                className={`flex items-center justify-between rounded-md px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                className={`flex items-center justify-between rounded-md px-3.5 py-2 text-sm font-medium transition-colors ${
                   isActive("/")
                     ? "border-l-4 border-ufe-yellow bg-ufe-blue-deep text-white"
                     : "text-blue-100 hover:bg-white/10 hover:text-white"
@@ -91,32 +98,45 @@ export function Sidebar() {
                   <Link
                     href={item.href}
                     onClick={() => setOpen(false)}
-                    className={`flex items-center justify-between rounded-md px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                    className={`flex items-center justify-between rounded-md px-3.5 py-2 text-sm font-medium transition-colors ${
                       active
                         ? "border-l-4 border-ufe-yellow bg-ufe-blue-deep text-white"
                         : "text-blue-100 hover:bg-white/10 hover:text-white"
                     }`}
                   >
                     <span>{item.label}</span>
-                    {item.soon && (
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-blue-100">
-                        Удахгүй
-                      </span>
-                    )}
                   </Link>
                 </li>
               );
             })}
+            {user?.role === "admin" && (
+              <li>
+                <Link
+                  href="/admin"
+                  onClick={() => setOpen(false)}
+                  className={`flex items-center justify-between rounded-md px-3.5 py-2 text-sm font-medium transition-colors ${
+                    isActive("/admin")
+                      ? "border-l-4 border-ufe-yellow bg-ufe-blue-deep text-white"
+                      : "text-blue-100 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  <span>Админ самбар</span>
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
 
         <div className="border-t border-white/15 p-4">
           {user ? (
             <div className="space-y-2 rounded-md bg-ufe-blue-deep/80 p-3">
-              <div className="truncate text-sm font-semibold text-white">{user.name}</div>
-              <div className="truncate text-[11px] text-blue-200">
-                {user.role === "skilled" ? "Ур чадвартай оюутан" : "Оюутан"} · {user.email}
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-sm font-semibold text-white">{user.name}</span>
+                <span className="shrink-0 rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-blue-100">
+                  {ROLE_LABEL[user.role]}
+                </span>
               </div>
+              <div className="truncate text-[11px] text-blue-200">{user.email}</div>
               <div className="flex items-center gap-2 pt-1">
                 <Link
                   href="/requests"
@@ -140,7 +160,7 @@ export function Sidebar() {
               onClick={() => setOpen(false)}
               className="block w-full rounded-md bg-white/15 px-3 py-2 text-center text-sm font-semibold text-white transition-colors hover:bg-white/25"
             >
-              Нэвтрэх
+              Нэвтрэх / Бүртгүүлэх
             </Link>
           )}
           <a

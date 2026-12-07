@@ -13,7 +13,7 @@ const QUICK_DEMOS: { label: string; email: string; role: string }[] = [
   { label: "ISMD Админ", email: "admin@ufe.edu.mn", role: "Админ" },
 ];
 
-export function LoginPanel({ embedded = false }: { embedded?: boolean }) {
+export function LoginPanel({ embedded = false, showDemo = false }: { embedded?: boolean; showDemo?: boolean }) {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
@@ -113,9 +113,9 @@ export function LoginPanel({ embedded = false }: { embedded?: boolean }) {
           {loading ? "Түр хүлээнэ үү…" : title}<Icon name="arrow" className="size-4" />
         </button>
       </form>
-      {process.env.NODE_ENV === "development" && (
-        <details className="portal-demo">
-          <summary>Туршилтын эрх</summary>
+      {showDemo && (
+        <div className="portal-demo" role="group" aria-labelledby="demo-heading">
+          <p id="demo-heading" className="font-semibold text-(--muted)">Туршилтын эрх</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {QUICK_DEMOS.map((demo) => (
               <button key={demo.email} type="button" disabled={loading} onClick={() => submitAuth({ action: "demo", email: demo.email })}>
@@ -123,7 +123,7 @@ export function LoginPanel({ embedded = false }: { embedded?: boolean }) {
               </button>
             ))}
           </div>
-        </details>
+        </div>
       )}
     </section>
   );

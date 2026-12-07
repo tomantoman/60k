@@ -17,12 +17,27 @@ npm install
 npm run dev   # http://localhost:3000
 ```
 
-Quick sign-in and seed credentials are available in development. For a production
-prototype, set `UNIHUB_ADMIN_PASSWORD` to a unique password of 16–128 characters
-to enable sign-in for the seeded administrator. The production session cookie
-requires HTTPS in deployment. Set `UNIHUB_DATA_DIR` to a writable, persistent
-directory if the default `data` directory is unsuitable. The JSON store is
-intended for a single server process.
+### Hackathon demo
+
+Set `UNIHUB_DEMO_MODE=1` on the deployment and redeploy. Use the same setting
+when running the production build locally. In PowerShell:
+
+```powershell
+npm run build
+$env:UNIHUB_DEMO_MODE = "1"
+npm run start
+```
+
+The **Туршилтын эрх** buttons appear under the sign-in form on both `/` and
+`/login`. Anyone with access to this demo can sign in as a seeded student,
+Buddy, professor, or admin. Demo mode starts with separate seed data and stores
+changes in a `demo` subdirectory of `UNIHUB_DATA_DIR` or in the system temporary
+directory by default. Use a writable persistent directory for repeatable demos.
+The JSON store requires a single server process.
+
+Outside demo mode, production uses the regular sign-in. Set
+`UNIHUB_ADMIN_PASSWORD` to a unique password of 16–128 characters to enable the
+seeded administrator. Production sessions require HTTPS in deployment.
 
 ## Where things live
 

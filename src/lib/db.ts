@@ -1,6 +1,8 @@
 import { promises as fs } from "node:fs";
 import { randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
 import path from "node:path";
+import { isDemoDeployment } from "./demo-mode";
 
 export type UserRole = "student" | "buddy" | "professor" | "admin";
 export type BuddyStatus = "none" | "pending" | "approved" | "rejected";
@@ -115,9 +117,12 @@ interface DbSchema {
   internships: InternshipListing[];
 }
 
-const DB_DIR = process.env.UNIHUB_DATA_DIR
+const dataRoot = process.env.UNIHUB_DATA_DIR
   ? path.resolve(/* turbopackIgnore: true */ process.env.UNIHUB_DATA_DIR)
-  : path.join(process.cwd(), "data");
+  : isDemoDeployment()
+    ? path.join(tmpdir(), "ufe-ism-portal")
+    : path.join(process.cwd(), "data");
+const DB_DIR = isDemoDeployment() ? path.join(dataRoot, "demo") : dataRoot;
 const DB_PATH = path.join(DB_DIR, "db.json");
 
 const INITIAL_DB: DbSchema = {

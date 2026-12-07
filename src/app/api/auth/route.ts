@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { isSeedAccount, readDb, stripPassword, writeDb } from "@/lib/db";
+import { isDemoLoginEnabled } from "@/lib/demo-mode";
 import { hashPassword, isPasswordHash, verifyPassword } from "@/lib/password";
 import { endSession, getSessionFromCookie, startSession } from "@/lib/session";
 
@@ -100,7 +101,7 @@ export async function POST(req: Request) {
   const found = db.users.find((u) => u.email === email);
 
   if (body.action === "demo") {
-    if (process.env.NODE_ENV !== "development" || !found || !isSeedAccount(found.id)) {
+    if (!isDemoLoginEnabled() || !found || !isSeedAccount(found.id)) {
       return NextResponse.json({ error: "Туршилтын эрх олдсонгүй." }, { status: 404 });
     }
     const safe = stripPassword(found);

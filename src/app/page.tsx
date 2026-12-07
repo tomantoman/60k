@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
-import { LoginPanel } from "@/components/login-panel";
+import { ProductionLoginPanel } from "@/components/production-login-panel";
 import { MentorCard, rankMentors } from "@/components/mentor-card";
 import { PortalHero } from "@/components/portal-hero";
 import { PortalSectionHeading, PortalTiles } from "@/components/portal-tiles";
@@ -34,7 +34,7 @@ async function HomeContent() {
         <div className="portal-landing">
           <PortalHero title="ISM Portal" label="СЭЗИС · МЭДЭЭЛЛИЙН СИСТЕМ"
             summary="Хичээл, багш, хамт суралцах боломжууд нэг дор." action={{ href: "/courses", label: "Хичээл үзэх" }} />
-          <LoginPanel embedded />
+          <ProductionLoginPanel />
         </div>
         <section aria-labelledby="explore-heading">
           <h2 id="explore-heading" className="mb-3 text-xl font-bold tracking-tight">Порталтай танилцах</h2>

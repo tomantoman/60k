@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Course, Mentor } from "@/lib/types";
-import { StarBadge } from "./stars";
+import { StarBadge, Stars } from "./stars";
 import { RequestButton } from "./request-modal";
 import { Tag } from "./ui";
 
@@ -28,7 +28,7 @@ export function MentorCard({ mentor, courses, rating }: { mentor: Mentor; course
         {rating && <StarBadge value={rating.avg} count={rating.count} />}
       </div>
       <div className="flex flex-wrap gap-1.5">
-        {mentor.skills.map((skill) => <Tag key={skill.name}>{skill.name} · {skill.level}/5</Tag>)}
+        {mentor.skills.map((skill) => <Tag key={skill.name}><span className="inline-flex items-center gap-1.5">{skill.name}<Stars value={skill.level} size="sm" showValue={false} /></span></Tag>)}
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-(--line) pt-3">
         <div className="flex flex-wrap gap-1 font-mono text-xs text-(--muted)">

@@ -98,12 +98,9 @@ async function MentorDetails({ params }: Pick<PageProps<"/mentors/[mentorId]">, 
             <ul className="space-y-2 text-sm">
               {mentor.skills.map((s) => (
                 <li key={s.name}>
-                  <div className="flex justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span>{s.name}</span>
-                    <span className="font-mono text-zinc-500">{s.level}/5</span>
-                  </div>
-                  <div className="mt-1 h-1.5 rounded-full bg-black/10 dark:bg-white/15">
-                    <div className="h-1.5 rounded-full bg-ufe-blue dark:bg-ufe-yellow" style={{ width: `${s.level * 20}%` }} />
+                    <Stars value={s.level} size="sm" showValue={false} />
                   </div>
                   {s.evaluatedBy && <p className="mt-0.5 text-xs text-zinc-500">{s.evaluatedBy}</p>}
                 </li>

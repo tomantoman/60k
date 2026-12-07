@@ -1,4 +1,9 @@
 const paths = {
+  heart: "M20.8 8.6c0 4.7-8.8 9.9-8.8 9.9S3.2 13.3 3.2 8.6a4.4 4.4 0 0 1 8.8-.8 4.4 4.4 0 0 1 8.8.8Z",
+  filter: "M4 6h16M7 12h10m-7 6h4",
+  chevron: "m6 9 6 6 6-6",
+  sidebar: "M3 5h18v14H3zm6 0v14",
+  check: "m5 12 4 4L19 6",
   home: "M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9",
   book: "M4 19V5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1 0-4h14M8 7h8M8 11h5",
   faculty: "m2 9 10-5 10 5-10 5L2 9Zm4 2v6c3 3 9 3 12 0v-6m4-2v7",

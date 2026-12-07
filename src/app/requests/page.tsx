@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { notify } from "@/components/portal-feedback";
+import { requestTransitions } from "@/lib/request-status";
 import { PageHeader } from "@/components/ui";
 import { useEffect, useState } from "react";
 import type { HelpRequest, RequestStatus, SessionUser } from "@/lib/db";
@@ -15,7 +17,9 @@ const STATUS_LABEL: Record<RequestStatus, { text: string; cls: string }> = {
 export default function RequestsPage() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [requests, setRequests] = useState<HelpRequest[]>([]);
-  const [filter, setFilter] = useState<"all" | RequestStatus>("all");
+  const [filter, setFilter] = useState<"active" | "history">("active");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const [replies, setReplies] = useState<Record<string, string>>({});
   const [fbRating, setFbRating] = useState<Record<string, number>>({});
   const [fbComment, setFbComment] = useState<Record<string, string>>({});
@@ -42,6 +46,7 @@ export default function RequestsPage() {
         setUser(authData.user);
         setRequests(reqData.requests);
       })
+      .catch(() => { if (active) setError("Хүсэлт ачаалахад алдаа гарлаа."); })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -50,25 +55,27 @@ export default function RequestsPage() {
     };
   }, []);
 
-  async function updateReq(id: string, status: RequestStatus) {
-    const reply = replies[id];
-    const res = await fetch("/api/requests", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status, ...(reply !== undefined ? { reply } : {}) }),
-    });
-    if (res.ok) await refreshAll();
+  async function changeRequest(body: object) {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/requests", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!res.ok) throw new Error((await res.json()).error);
+      await refreshAll();
+      notify("Өөрчлөлт хадгалагдлаа.");
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "Өөрчлөлт хадгалагдсангүй.");
+    } finally {
+      setBusy(false);
+    }
   }
 
-  async function submitFeedback(id: string) {
-    const rating = fbRating[id] ?? 5;
-    const comment = fbComment[id] ?? "";
-    const res = await fetch("/api/requests", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, feedback: { rating, comment } }),
-    });
-    if (res.ok) await refreshAll();
+  function updateReq(id: string, status: RequestStatus) {
+    return changeRequest({ id, status, reply: replies[id] });
+  }
+
+  function submitFeedback(id: string) {
+    return changeRequest({ id, feedback: { rating: fbRating[id] ?? 5, comment: fbComment[id] ?? "" } });
   }
 
   if (loading) {
@@ -79,7 +86,7 @@ export default function RequestsPage() {
     return (
       <div className="portal-panel p-6 text-sm">
         <p className="mb-3 font-medium">
-          Хүсэлтүүд нь хувийн мэдээлэл тул зөвхөн нэвтэрсэн хэрэглэгч өөрийн хүсэлтийг харна.
+          {error || "Хүсэлтүүд нь хувийн мэдээлэл тул зөвхөн нэвтэрсэн хэрэглэгч өөрийн хүсэлтийг харна."}
         </p>
         <Link href="/login" className="inline-block rounded-md bg-ufe-blue px-4 py-2 text-xs font-semibold text-white">
           Нэвтрэх
@@ -88,20 +95,22 @@ export default function RequestsPage() {
     );
   }
 
-  const visibleRequests = filter === "all" ? requests : requests.filter((r) => r.status === filter);
+  const visibleRequests = requests.filter((request) => {
+    const closed = request.status === "completed" || request.status === "declined";
+    return filter === "history" ? closed : !closed;
+  });
 
   return (
     <div className="portal-enter space-y-6">
       <PageHeader title="Миний хүсэлтүүд" />
+      {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
 
       {/* Filter tabs */}
       <div className="flex flex-wrap gap-2">
         {(
           [
-            ["all", "Бүгд"],
-            ["pending", "Хүлээгдэж буй"],
-            ["accepted", "Зөвшөөрсөн"],
-            ["completed", "Дууссан"],
+            ["active", "Идэвхтэй"],
+            ["history", "Түүх"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -136,9 +145,9 @@ export default function RequestsPage() {
             const canManage =
               user.role === "admin" ||
               (user.role === "buddy" &&
-                ((user.mentorId && user.mentorId === r.toMentorId) || r.toMentorName === user.name));
+                (user.mentorId ?? user.id) === r.toMentorId);
             const canGiveFeedback =
-              (r.status === "completed" || r.status === "accepted") &&
+              r.status === "completed" &&
               !r.feedback &&
               user.email === r.fromEmail;
 
@@ -207,6 +216,7 @@ export default function RequestsPage() {
                     />
                     <button
                       type="button"
+                      disabled={busy}
                       onClick={() => submitFeedback(r.id)}
                       className="rounded bg-ufe-blue px-3 py-1 text-xs font-semibold text-white hover:bg-ufe-blue-deep"
                     >
@@ -215,7 +225,7 @@ export default function RequestsPage() {
                   </div>
                 )}
 
-                {canManage && (
+                {canManage && (requestTransitions[r.status]?.length ?? 0) > 0 && (
                   <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center">
                     <input
                       type="text"
@@ -225,27 +235,11 @@ export default function RequestsPage() {
                       className="flex-1 rounded-md border border-black/15 bg-transparent px-3 py-1.5 text-xs dark:border-white/20"
                     />
                     <div className="flex gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => updateReq(r.id, "accepted")}
-                        className="rounded bg-ufe-blue px-2.5 py-1.5 text-xs font-medium text-white hover:bg-ufe-blue-deep"
-                      >
-                        Зөвшөөрөх
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateReq(r.id, "completed")}
-                        className="rounded bg-green-700 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-green-800"
-                      >
-                        Дууссан
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateReq(r.id, "declined")}
-                        className="rounded border border-black/15 px-2.5 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20"
-                      >
-                        Татгалзах
-                      </button>
+                      {requestTransitions[r.status].map((next) => (
+                        <button key={next} type="button" className="portal-small-button" disabled={busy} onClick={() => updateReq(r.id, next)}>
+                          {next === "accepted" ? "Зөвшөөрөх" : next === "declined" ? "Татгалзах" : "Дуусгах"}
+                        </button>
+                      ))}
                     </div>
                   </div>
                 )}

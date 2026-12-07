@@ -2,10 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Card, PageHeader, SEMESTER_LABEL, Section, SupportCell, Tag } from "@/components/ui";
-import { getCourse, getCourses, getMentorsForCourse, getProfessorsByIds } from "@/lib/queries";
+import { courses } from "@/lib/mock-data";
+import { getCourse, getMentorsForCourse, getProfessorsByIds } from "@/lib/queries";
 
 export async function generateStaticParams() {
-  const courses = await getCourses();
   return courses.map((c) => ({ courseId: c.id }));
 }
 

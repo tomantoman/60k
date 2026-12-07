@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { requestTransitions } from "@/lib/request-status";
 import { getSessionFromCookie } from "@/lib/session";
 import {
   getBuddyRatings,
@@ -119,8 +120,22 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Хандах эрхгүй байна." }, { status: 403 });
     }
 
-    if (body.status !== undefined && !["pending", "accepted", "completed", "declined"].includes(body.status)) {
-      return NextResponse.json({ error: "Буруу төлөв." }, { status: 400 });
+    const allowed = requestTransitions[current.status] ?? [];
+    if ((body.status !== undefined || body.reply !== undefined) && !isTargetBuddy) {
+      return NextResponse.json({ error: "Хандах эрхгүй байна." }, { status: 403 });
+    }
+    if ((body.status !== undefined && !allowed.includes(body.status)) || (body.reply !== undefined && !allowed.length)) {
+      return NextResponse.json({ error: "Хүсэлтийн төлөвийг өөрчлөх боломжгүй." }, { status: 409 });
+    }
+    if (body.reply !== undefined && (typeof body.reply !== "string" || body.reply.length > 2000)) {
+      return NextResponse.json({ error: "Буруу хариу." }, { status: 400 });
+    }
+    if (body.feedback && (!isSender || current.status !== "completed" || current.feedback)) {
+      return NextResponse.json({ error: "Энэ хүсэлтэд үнэлгээ өгөх боломжгүй." }, { status: 409 });
+    }
+    if (body.feedback && (!Number.isInteger(body.feedback.rating) || body.feedback.rating < 1 || body.feedback.rating > 5 ||
+        typeof body.feedback.comment !== "string" || body.feedback.comment.length > 1000)) {
+      return NextResponse.json({ error: "Буруу үнэлгээ." }, { status: 400 });
     }
 
     db.requests[idx] = {
@@ -130,7 +145,7 @@ export async function PATCH(req: Request) {
       ...(isSender && body.feedback
         ? {
             feedback: {
-              rating: Math.min(5, Math.max(1, Number(body.feedback.rating) || 5)),
+              rating: body.feedback.rating,
               comment: body.feedback.comment.trim(),
               createdAt: new Date().toISOString(),
             },

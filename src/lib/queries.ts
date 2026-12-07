@@ -1,12 +1,15 @@
 // Data access layer. Pages call only these functions.
 // To move to a real database/API, change the function bodies here; the pages stay the same.
-import { courses, mentors, professors } from "./mock-data";
+import { connection } from "next/server";
+import { readPersistedDb } from "./db";
+import { mentors, professors } from "./mock-data";
 
 export async function getCourses() {
-  return courses;
+  await connection();
+  return (await readPersistedDb()).courses;
 }
 export async function getCourse(id: string) {
-  return courses.find((c) => c.id === id);
+  return (await getCourses()).find((c) => c.id === id);
 }
 
 export async function getMentors() {
@@ -29,5 +32,5 @@ export async function getProfessorsByIds(ids: string[]) {
   return professors.filter((p) => ids.includes(p.id));
 }
 export async function getCoursesByIds(ids: string[]) {
-  return courses.filter((c) => ids.includes(c.id));
+  return (await getCourses()).filter((c) => ids.includes(c.id));
 }

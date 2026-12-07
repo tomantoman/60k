@@ -74,6 +74,11 @@ export default function AdminPage() {
   return (
     <div className="portal-enter space-y-6">
       <PageHeader title="Админ самбар" />
+      <div className="flex flex-wrap gap-2">
+        <Link className="portal-small-button" href="/admin/buddies">Buddy профайл</Link>
+        <Link className="portal-small-button" href="/admin/content">Агуулга удирдах</Link>
+        <Link className="portal-small-button" href="/admin/tickets">Санал, гомдол</Link>
+      </div>
 
       {stats && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">

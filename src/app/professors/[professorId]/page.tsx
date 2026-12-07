@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Card, PageHeader, Section, Tag } from "@/components/ui";
-import { getCoursesByIds, getProfessor, getProfessors } from "@/lib/queries";
+import { getCourses, getProfessor, getProfessors } from "@/lib/queries";
 
 export async function generateStaticParams() {
   const professors = await getProfessors();
@@ -22,7 +22,7 @@ async function ProfessorDetails({ params }: Pick<PageProps<"/professors/[profess
   const { professorId } = await params;
   const prof = await getProfessor(professorId);
   if (!prof) notFound();
-  const courses = await getCoursesByIds(prof.courseIds);
+  const courses = (await getCourses()).filter((course) => course.professorIds.includes(professorId));
 
   return (
     <>

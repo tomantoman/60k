@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { Suspense } from "react";
+import { Manrope, Geist_Mono } from "next/font/google";
+import { cache, Suspense } from "react";
 import { Icon } from "@/components/icon";
-import { Sidebar } from "@/components/sidebar";
+import { AccountMenu, Sidebar } from "@/components/sidebar";
+import { PageMotion, PortalFeedback } from "@/components/portal-feedback";
 import { getSessionFromCookie } from "@/lib/session";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const manrope = Manrope({
+  variable: "--font-portal-sans",
   subsets: ["latin", "cyrillic", "cyrillic-ext"],
 });
+const account = cache(getSessionFromCookie);
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -22,14 +24,18 @@ export const metadata: Metadata = {
 };
 
 async function AccountSidebar() {
-  return <Sidebar user={await getSessionFromCookie()} />;
+  return <Sidebar user={await account()} />;
+}
+
+async function HeaderAccount() {
+  return <AccountMenu user={await account()} />;
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="mn"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${manrope.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="portal-shell font-sans">
         <a className="portal-skip" href="#content">Үндсэн хэсэг рүү</a>
@@ -39,9 +45,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="portal-workspace">
           <header className="portal-topbar">
             <span><Icon name="grid" /> СЭЗИС <span aria-hidden="true">/</span> <strong>Оюутны портал</strong></span>
-            <a href="https://infosys.ufe.edu.mn/" target="_blank" rel="noreferrer">InfoSys <Icon name="external" /></a>
+            <div className="portal-top-actions">
+              <a href="https://infosys.ufe.edu.mn/" target="_blank" rel="noreferrer">InfoSys <Icon name="external" /></a>
+              <Suspense fallback={<span className="portal-account-placeholder" />}><HeaderAccount /></Suspense>
+            </div>
           </header>
-          <main id="content" className="portal-content">{children}</main>
+          <main id="content" className="portal-content"><PageMotion>{children}</PageMotion></main>
+          <PortalFeedback />
         </div>
       </body>
     </html>

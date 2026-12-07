@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { isDemoDeployment } from "./demo-mode";
+import { courses as seedCourses } from "./mock-data";
+import type { Course } from "./types";
 
 export type UserRole = "student" | "buddy" | "professor" | "admin";
 export type BuddyStatus = "none" | "pending" | "approved" | "rejected";
@@ -62,6 +64,21 @@ export interface StudyProfile {
   studyStyle: string;
   goal: string;
   matchedByMe?: boolean;
+  userId?: string;
+  group?: string;
+  skills?: string[];
+  interests?: string[];
+  bio?: string;
+  collaboration?: BuddyCollaboration[];
+}
+
+export type BuddyCollaboration = "study" | "project" | "thesis";
+export interface BuddyLike { id: string; fromId: string; toId: string; createdAt: string }
+export interface BuddyMatch { id: string; studentAId: string; studentBId: string; createdAt: string }
+export interface BuddyActivity {
+  likes: BuddyLike[];
+  matches: BuddyMatch[];
+  swipes: { fromId: string; toId: string; choice: "like" | "pass"; createdAt: string }[];
 }
 
 export interface ChatMessage {
@@ -106,7 +123,29 @@ export interface InternshipListing {
   applicants: string[]; // user emails
 }
 
+export interface ChatGroup {
+  id: string;
+  name: string;
+  memberIds: string[];
+}
+
+export interface FeedbackTicket {
+  id: string;
+  accountId?: string;
+  category: "feedback" | "grievance";
+  subject: string;
+  message: string;
+  status: "open" | "resolved";
+  response?: string;
+  createdAt: string;
+}
+
 interface DbSchema {
+  buddyActivity?: BuddyActivity;
+  courses: Course[];
+  groups: ChatGroup[];
+  tickets: FeedbackTicket[];
+  passes: Record<string, string[]>;
   sessions: Record<string, { userId: string; expiresAt: number }>;
   users: UserAccount[];
   requests: HelpRequest[];
@@ -126,6 +165,10 @@ const DB_DIR = isDemoDeployment() ? path.join(dataRoot, "demo") : dataRoot;
 const DB_PATH = path.join(DB_DIR, "db.json");
 
 const INITIAL_DB: DbSchema = {
+  courses: seedCourses,
+  groups: [],
+  tickets: [],
+  passes: {},
   sessions: {},
   users: [
     {
@@ -381,7 +424,21 @@ export async function readPersistedDb(): Promise<DbSchema> {
     };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    return cloneInitial();
+    const initial = cloneInitial();
+    if (isDemoDeployment()) {
+      const samples = [
+        { userId: "u-student-1", name: "Демо · Тэмүүлэн", skills: ["SQL", "Python"], interests: ["Өгөгдөл"], collaboration: ["study", "project"] as BuddyCollaboration[] },
+        { userId: "u-buddy-tuvshin", name: "Демо · Наран", skills: ["SQL", "Figma"], interests: ["Дизайн", "Өгөгдөл"], collaboration: ["project", "thesis"] as BuddyCollaboration[] },
+      ];
+      for (const sample of samples) {
+        const account = initial.users.find((user) => user.id === sample.userId);
+        if (!account) continue;
+        initial.studyProfiles.unshift({ ...sample, id: "demo-buddy-" + account.id, email: account.email, year: account.year ?? 2, age: 19,
+          group: "ISM-A", program: "ISM", courses: ["ISM221"], studyStyle: "Багаар суралцах", bio: "Хичээлийн сэдвээ багаар давтах дуртай.",
+          goal: "Сургалтын төсөл дээр хамтарч ажиллах" });
+      }
+    }
+    return initial;
   }
 }
 

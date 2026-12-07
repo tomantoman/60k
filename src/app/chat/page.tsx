@@ -1,280 +1,198 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { PortalDialog } from "@/components/portal-dialog";
+import { notify } from "@/components/portal-feedback";
+import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/ui";
-import { useEffect, useMemo, useState } from "react";
-import type { ChatMessage, SessionUser, UserRole } from "@/lib/db";
+import type { SessionUser } from "@/lib/db";
 
-const GROUP_CHANNELS = [
-  { id: "group:ISM-General", label: "# ISM Ерөнхий" },
-  { id: "group:ISM221", label: "# ISM221" },
-  { id: "group:DBM121", label: "# DBM121" },
-  { id: "group:APF221", label: "# APF221" },
-];
+type Person = { id: string; name: string };
+type ChatMessage = { id: string; senderName: string; text: string; createdAt: string; mine: boolean };
+type Channel = { id: string; name: string; count?: number };
+type Chat = { groups: Channel[]; dmPeers: Channel[]; messages: ChatMessage[] };
+const EMPTY: Chat = { groups: [], dmPeers: [], messages: [] };
 
-interface DmPeer {
-  email: string;
-  name: string;
-  role: UserRole;
-  channelId: string;
-}
-
-interface DirectoryEntry {
-  name: string;
-  email: string;
-  role: UserRole;
-}
-
-function makeDmId(emailA: string, emailB: string) {
-  const [a, b] = [emailA.toLowerCase(), emailB.toLowerCase()].sort();
-  return `dm:${a}__${b}`;
+function directChannel(user: SessionUser, person: Person) {
+  return { id: "direct:" + [user.id, person.id].sort().join(":"), name: person.name };
 }
 
 export default function ChatPage() {
-  const [user, setUser] = useState<SessionUser | null>(null);
-  const [directory, setDirectory] = useState<DirectoryEntry[]>([]);
-  const [dmPeers, setDmPeers] = useState<DmPeer[]>([]);
-  const [channelId, setChannelId] = useState(GROUP_CHANNELS[0].id);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [peerQuery, setPeerQuery] = useState("");
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  async function loadChannel(ch: string) {
-    const res = await fetch(`/api/chat?channelId=${encodeURIComponent(ch)}`);
-    if (!res.ok) return;
-    const data = (await res.json()) as { messages: ChatMessage[]; dmPeers: DmPeer[] };
-    setMessages(data.messages);
-    if (data.dmPeers) setDmPeers(data.dmPeers);
-  }
+  const [user, setUser] = useState<SessionUser | null>();
+  const [directory, setDirectory] = useState<Person[]>([]);
+  const [data, setData] = useState<Chat>(EMPTY);
+  const [channel, setChannel] = useState<Channel>();
+  const [leaving, setLeaving] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [invites, setInvites] = useState<string[]>([]);
+  const [search, setSearch] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [revision, refresh] = useState(0);
 
   useEffect(() => {
     let active = true;
-    const params = new URLSearchParams(window.location.search);
-    const dmTarget = params.get("dm");
-    const rawChannel = params.get("channel");
-
-    fetch("/api/auth?suggest=1")
-      .then((r) => r.json())
-      .then(async (authData: { user: SessionUser | null; directory?: DirectoryEntry[] }) => {
-        if (!active) return;
-        setUser(authData.user);
-        if (authData.directory) setDirectory(authData.directory);
-        if (!authData.user) {
-          setLoading(false);
-          return;
-        }
-        const initialCh = dmTarget
-          ? makeDmId(authData.user.email, dmTarget)
-          : rawChannel || GROUP_CHANNELS[0].id;
-        setChannelId(initialCh);
-        await loadChannel(initialCh);
-        if (active) setLoading(false);
-      })
-      .catch(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
+    fetch("/api/auth?suggest=1").then(async (res) => {
+      if (!res.ok) throw new Error();
+      const auth = await res.json() as { user: SessionUser | null; directory?: Person[] };
+      if (!active) return;
+      const people = (auth.directory ?? []).filter((person) => person.id !== auth.user?.id);
+      setUser(auth.user); setDirectory(people);
+      const peerId = new URLSearchParams(window.location.search).get("peer");
+      const peer = people.find((person) => person.id === peerId);
+      if (peer && auth.user) setChannel(directChannel(auth.user, peer));
+    }).catch(() => { if (active) setError("Чат ачаалахад алдаа гарлаа."); });
+    return () => { active = false; };
   }, []);
 
-  const peerSuggestions = useMemo(() => {
-    const q = peerQuery.trim().toLowerCase();
-    if (!q || !user) return [];
-    return directory
-      .filter((u) => u.email !== user.email && (u.email.includes(q) || u.name.toLowerCase().includes(q)))
-      .slice(0, 5);
-  }, [directory, peerQuery, user]);
-
-  async function selectChannel(ch: string) {
-    setChannelId(ch);
-    await loadChannel(ch);
-  }
-
-  async function startDmWith(peer: DirectoryEntry) {
+  useEffect(() => {
     if (!user) return;
-    const ch = makeDmId(user.email, peer.email);
-    setPeerQuery("");
-    if (!dmPeers.some((p) => p.channelId === ch)) {
-      setDmPeers((prev) => [...prev, { ...peer, channelId: ch }]);
+    let active = true;
+    async function load() {
+      try {
+        const res = await fetch(channel ? "/api/chat?channelId=" + encodeURIComponent(channel.id) : "/api/chat");
+        if (!active) return;
+        if (res.status === 403 && channel) {
+          setChannel(undefined); setError("Энэ чатад хандах эрхгүй.");
+          return;
+        }
+        if (!res.ok) throw new Error();
+        const next = await res.json() as Chat;
+        if (active) setData(next);
+      } catch { if (active) setError("Чат ачаалахад алдаа гарлаа."); }
     }
-    await selectChannel(ch);
+    load();
+    const timer = setInterval(load, 4000);
+    return () => { active = false; clearInterval(timer); };
+  }, [user, channel, revision]);
+
+  function select(next?: Channel) {
+    setData((current) => ({ ...current, messages: [] }));
+    setChannel(next); setMessage(""); setError("");
   }
 
-  async function sendMessage(e: React.FormEvent) {
-    e.preventDefault();
-    if (!user || !text.trim()) return;
-    setSending(true);
+  async function action(body: object) {
+    const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const result = await res.json() as { group?: Channel; error?: string };
+    if (!res.ok) throw new Error(result.error ?? "Өөрчлөлт хадгалагдсангүй.");
+    return result;
+  }
+
+  async function create(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError("");
+    const form = new FormData(event.currentTarget);
     try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ channelId, text }),
-      });
-      if (res.ok) {
-        setText("");
-        await loadChannel(channelId);
-      }
-    } finally {
-      setSending(false);
-    }
+      const result = await action({ action: "createGroup", name: form.get("name"), memberIds: invites });
+      notify("Бүлэг үүслээ.");
+      select(result.group); setCreating(false); setInvites([]);
+      refresh((value) => value + 1);
+    } catch (err) { setError(err instanceof Error ? err.message : "Бүлэг үүсгэж чадсангүй."); }
+    finally { setBusy(false); }
   }
 
-  if (loading) {
-    return <p className="text-sm text-zinc-500">Ачааллаж байна...</p>;
+  async function send(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!channel || !message.trim()) return;
+    setBusy(true); setError("");
+    try {
+      await action({ action: "send", channelId: channel.id, text: message });
+      setMessage(""); refresh((value) => value + 1);
+    } catch (err) { setError(err instanceof Error ? err.message : "Зурвас илгээгдсэнгүй."); }
+    finally { setBusy(false); }
   }
 
-  if (!user) {
-    return (
-      <div className="portal-panel p-6 text-sm">
-        <p className="mb-3 font-medium">Чат болон бүлгийн хэлэлцүүлэг зөвхөн нэвтэрсэн хэрэглэгчдэд харагдана.</p>
-        <Link href="/login" className="inline-block rounded-md bg-ufe-blue px-4 py-2 text-xs font-semibold text-white">
-          Нэвтрэх
-        </Link>
-      </div>
-    );
+  async function leave() {
+    if (!channel) return;
+    setBusy(true); setError("");
+    try {
+      await action({ action: "leaveGroup", channelId: channel.id });
+      setLeaving(false); notify("Бүлгээс гарлаа.");
+      select(); refresh((value) => value + 1);
+    } catch (err) { setError(err instanceof Error ? err.message : "Бүлгээс гарч чадсангүй."); }
+    finally { setBusy(false); }
   }
 
-  const activeTitle =
-    GROUP_CHANNELS.find((c) => c.id === channelId)?.label ??
-    dmPeers.find((p) => p.channelId === channelId)?.name ??
-    channelId.replace("dm:", "");
-
+  const matches = directory.filter((person) => person.name.toLowerCase().includes(search.trim().toLowerCase()));
   return (
-    <div className="space-y-4">
+    <>
       <PageHeader title="Чат & бүлэг" />
-
-      <div className="grid gap-4 lg:grid-cols-[270px_1fr]">
-        {/* Channels & New DM sidebar */}
-        <div className="portal-panel space-y-4 p-3">
-          <div>
-            <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase text-zinc-500">Хичээлийн бүлгүүд</p>
-            <ul className="space-y-1">
-              {GROUP_CHANNELS.map((ch) => (
-                <li key={ch.id}>
-                  <button
-                    type="button"
-                    onClick={() => selectChannel(ch.id)}
-                    className={`w-full rounded-md px-2.5 py-1.5 text-left text-xs font-medium ${
-                      channelId === ch.id
-                        ? "bg-ufe-blue text-white"
-                        : "text-zinc-700 hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/10"
-                    }`}
-                  >
-                    {ch.label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="border-t border-black/10 pt-3 dark:border-white/10">
-            <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase text-zinc-500">Хувийн чат (DM)</p>
-            <div className="relative mb-2">
-              <input
-                type="text"
-                value={peerQuery}
-                onChange={(e) => setPeerQuery(e.target.value)}
-                placeholder="Имэйл эсвэл нэрээр хайх..."
-                className="w-full rounded-md border border-black/15 bg-transparent px-2.5 py-1.5 text-xs dark:border-white/20"
-              />
-              {peerSuggestions.length > 0 && (
-                <div className="absolute z-20 mt-1 w-full rounded-md border border-black/15 bg-surface shadow-lg dark:border-white/20">
-                  {peerSuggestions.map((p) => (
-                    <button
-                      key={p.email}
-                      type="button"
-                      onClick={() => startDmWith(p)}
-                      className="block w-full px-2.5 py-1.5 text-left text-xs hover:bg-ufe-blue/10"
-                    >
-                      <div className="font-semibold">{p.name}</div>
-                      <div className="text-[10px] text-zinc-500">{p.email}</div>
-                    </button>
+      {error && <p role="alert" className="mb-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+      {user === null && <Link href="/login" className="portal-text-link">Нэвтрэх <Icon name="arrow" /></Link>}
+      {user === undefined && !error && <p role="status">Ачааллаж байна…</p>}
+      {user && (
+        <div className="grid gap-4 lg:grid-cols-[minmax(14rem,.75fr)_minmax(0,1.75fr)]">
+          <aside className="portal-panel space-y-4 p-4">
+            <button type="button" className="portal-small-button" onClick={() => { setCreating(!creating); setSearch(""); }}>
+              {creating ? "Хаах" : "+ Бүлэг үүсгэх"}
+            </button>
+            {creating ? (
+              <form className="space-y-3" onSubmit={create}>
+                <label className="portal-field">Бүлгийн нэр <input name="name" required maxLength={60} /></label>
+                <label className="portal-field">Гишүүн хайх <input value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+                <fieldset className="max-h-52 space-y-2 overflow-auto">
+                  <legend className="mb-1 text-xs text-(--muted)">Сонгосон гишүүд: {invites.length}</legend>
+                  {matches.slice(0, 25).map((person) => (
+                    <label className="flex items-center gap-2 text-sm" key={person.id}>
+                      <input type="checkbox" checked={invites.includes(person.id)} disabled={busy}
+                        onChange={(event) => setInvites((previous) => event.target.checked ? [...previous, person.id] : previous.filter((id) => id !== person.id))} />
+                      {person.name}
+                    </label>
                   ))}
-                </div>
-              )}
+                </fieldset>
+                <button className="portal-small-button" disabled={busy || !invites.length}>Үүсгэх</button>
+              </form>
+            ) : (
+              <label className="portal-field">Хувийн чат эхлүүлэх
+                <select className="portal-control" value="" onChange={(event) => {
+                  const peer = directory.find((person) => person.id === event.target.value);
+                  if (peer) select(directChannel(user, peer));
+                }} disabled={busy}>
+                  <option value="">Хүн сонгох</option>
+                  {directory.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+                </select>
+              </label>
+            )}
+            <div className="space-y-1 border-t border-(--line) pt-3">
+              {[...data.groups, ...data.dmPeers].map((item) => (
+                <button key={item.id} type="button" disabled={busy} aria-pressed={channel?.id === item.id}
+                  className="portal-channel" onClick={() => select(item)}>
+                  <Icon name={item.count ? "people" : "chat"} /><span>{item.name}</span>{item.count && <small>{item.count}</small>}
+                </button>
+              ))}
             </div>
-
-            {dmPeers.length === 0 ? (
-              <p className="px-2 text-[11px] text-zinc-400">Дээрх хайлтаар хүссэн хүнтэйгээ чат эхлүүлээрэй.</p>
-            ) : (
-              <ul className="space-y-1">
-                {dmPeers.map((p) => (
-                  <li key={p.channelId}>
-                    <button
-                      type="button"
-                      onClick={() => selectChannel(p.channelId)}
-                      className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs font-medium ${
-                        channelId === p.channelId
-                          ? "bg-ufe-blue text-white"
-                          : "text-zinc-700 hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/10"
-                      }`}
-                    >
-                      <span className="truncate">@ {p.name}</span>
-                      <span className="text-[10px] opacity-70">{p.role}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          </aside>
+          <section className="portal-panel min-w-0 p-4">
+            {channel ? (
+              <>
+                <div className="flex items-center justify-between gap-2 border-b border-(--line) pb-3">
+                  <h2 className="min-w-0 break-words text-lg font-bold">{channel.name}</h2>
+                  {channel.id.startsWith("group:") && <button type="button" className="portal-small-button shrink-0" disabled={busy} onClick={() => setLeaving(true)}>Бүлгээс гарах</button>}
+                </div>
+                <ul className="h-[22rem] space-y-3 overflow-auto py-3" aria-label="Зурвасууд">
+                  {!data.messages.length && <li className="text-sm text-(--muted)">Одоогоор зурвас алга.</li>}
+                  {data.messages.map((item) => (
+                    <li key={item.id} data-own={item.mine} className="portal-message">
+                      <strong className="text-xs">{item.senderName}</strong><p className="whitespace-pre-wrap text-sm">{item.text}</p>
+                    </li>
+                  ))}
+                </ul>
+                <form onSubmit={send} className="flex gap-2">
+                  <input className="portal-control flex-1" aria-label="Зурвас" value={message} onChange={(event) => setMessage(event.target.value)} maxLength={2000} required />
+                  <button className="portal-small-button" disabled={busy || !message.trim()}>Илгээх</button>
+                </form>
+              </>
+            ) : <p className="text-sm text-(--muted)">Бүлгээ сонгох эсвэл шинэ чат эхлүүлээрэй.</p>}
+          </section>
         </div>
-
-        {/* Chat window */}
-        <div className="portal-panel flex h-[520px] flex-col">
-          <div className="border-b border-black/10 px-4 py-3 text-sm font-semibold text-ufe-blue dark:border-white/10 dark:text-white">
-            {activeTitle}
-          </div>
-
-          <div className="flex-1 space-y-3 overflow-y-auto p-4">
-            {messages.length === 0 ? (
-              <p className="text-xs text-zinc-500">Одоогоор зурвас алга. Эхний зурвасаа бичээрэй!</p>
-            ) : (
-              messages.map((m) => {
-                const mine = user.email === m.senderEmail;
-                return (
-                  <div key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
-                    <span className="mb-0.5 text-[11px] text-zinc-500">
-                      {m.senderName} ({m.senderRole})
-                    </span>
-                    <div
-                      className={`max-w-[80%] rounded-lg px-3.5 py-2 text-sm ${
-                        mine
-                          ? "bg-ufe-blue text-white"
-                          : "bg-black/[.05] text-zinc-800 dark:bg-white/[.08] dark:text-zinc-200"
-                      }`}
-                    >
-                      {m.text}
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          <div className="border-t border-black/10 p-3 dark:border-white/10">
-            <form onSubmit={sendMessage} className="flex gap-2">
-              <input
-                type="text"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder="Зурвас бичих..."
-                className="flex-1 rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm dark:border-white/20"
-              />
-              <button
-                type="submit"
-                disabled={sending}
-                className="rounded-md bg-ufe-blue px-4 py-2 text-xs font-semibold text-white hover:bg-ufe-blue-deep disabled:opacity-50"
-              >
-                Илгээх
-              </button>
-            </form>
-          </div>
-        </div>
-      </div>
-    </div>
+      )}
+      <PortalDialog open={leaving} title="Бүлгээс гарах уу?" onClose={() => { if (!busy) setLeaving(false); }}>
+        <p className="mb-4 text-sm text-(--muted)">Гарсны дараа бүлгийн зурвасууд харагдахгүй.</p>
+        {error && <p role="alert" className="mb-3 text-sm text-red-700">{error}</p>}
+        <div className="flex gap-2"><button className="portal-small-button" disabled={busy} onClick={() => setLeaving(false)}>Буцах</button>
+          <button className="portal-danger-button" disabled={busy} onClick={leave}>Гарах</button></div>
+      </PortalDialog>
+    </>
   );
 }

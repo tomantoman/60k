@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { PortalDialog } from "./portal-dialog";
+import { notify } from "./portal-feedback";
 import { useEffect, useState } from "react";
 import type { SessionUser } from "@/lib/db";
 
@@ -66,6 +68,7 @@ export function RequestButton({ mentorId, mentorName, courses }: RequestButtonPr
         setError(data.error ?? "Хүсэлт илгээхэд алдаа гарлаа.");
       } else {
         setDone(true);
+        notify("Хүсэлт амжилттай илгээгдлээ.");
         setMessage("");
       }
     } catch {
@@ -91,31 +94,8 @@ export function RequestButton({ mentorId, mentorName, courses }: RequestButtonPr
         Хүсэлт илгээх
       </button>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setOpen(false)}
-        >
-          <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-black/10 bg-surface p-6 shadow-xl dark:border-white/15"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-ufe-blue dark:text-white">
-                  Buddy-д хүсэлт илгээх
-                </h3>
-                <p className="text-xs text-zinc-500">Хүлээн авагч: {mentorName}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="rounded px-2 py-1 text-xs text-zinc-500 hover:bg-black/5 dark:hover:bg-white/10"
-              >
-                ✕
-              </button>
-            </div>
-
+      <PortalDialog open={open} title="Buddy-д хүсэлт илгээх" onClose={() => { if (!saving) setOpen(false); }}>
+        <p className="mb-4 text-sm text-(--muted)">Хүлээн авагч: {mentorName}</p>
             {done ? (
               <div className="space-y-4">
                 <p className="rounded-lg bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950/40 dark:text-green-300">
@@ -225,9 +205,7 @@ export function RequestButton({ mentorId, mentorName, courses }: RequestButtonPr
                 </div>
               </form>
             )}
-          </div>
-        </div>
-      )}
+      </PortalDialog>
     </>
   );
 }

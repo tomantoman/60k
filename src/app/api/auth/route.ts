@@ -13,8 +13,8 @@ export async function GET(req: Request) {
   if (suggest === "1" && user) {
     const db = await readDb();
     const directory = db.users.map((u) => ({
+      id: u.id,
       name: u.name,
-      email: u.email,
       role: u.role,
     }));
     return NextResponse.json({ user, directory });

@@ -1,69 +1,72 @@
-import { getSessionFromCookie } from "@/lib/session";
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/api-input";
+import { belongsTo, getBuddyActivity, isStudent, matchView, parseBuddy, profileCard, profileView, removeProfile, saveProfile } from "@/lib/buddy";
 import { readDb, writeDb } from "@/lib/db";
+import { getSessionFromCookie } from "@/lib/session";
+
+function error(message: string, status: number) { return NextResponse.json({ error: message }, { status }); }
 
 export async function GET() {
   const user = await getSessionFromCookie();
-  if (!user) return NextResponse.json({ profiles: [] }, { status: 401 });
+  if (!user || !isStudent(user)) return error("Оюутны эрхээр нэвтэрнэ үү.", user ? 403 : 401);
   const db = await readDb();
-  const myMatches = db.matches[user.email] ?? [];
-  const profiles = db.studyProfiles.map((p) => ({
-    ...p,
-    matchedByMe: myMatches.includes(p.id),
-  }));
-  return NextResponse.json({ profiles });
+  const own = db.studyProfiles.find((profile) => belongsTo(profile, user));
+  const activity = getBuddyActivity(db);
+  const seen = new Set(activity.swipes.filter((swipe) => swipe.fromId === own?.id).map((swipe) => swipe.toId));
+  const profiles = db.studyProfiles.filter((profile) => !belongsTo(profile, user) && !seen.has(profile.id)).map(profileCard);
+  const matches = own ? activity.matches.flatMap((match) => matchView(db, match, own.id) ?? []).reverse() : [];
+  return NextResponse.json({ own: own ? profileView(own) : null, profiles, matches,
+    account: { name: user.name, email: user.email, year: user.year ?? 1 } });
 }
 
 export async function POST(req: Request) {
   const user = await getSessionFromCookie();
-  if (!user) return NextResponse.json({ error: "Эхлээд нэвтэрнэ үү." }, { status: 401 });
-  const body = (await req.json()) as {
-    action?: "match" | "registerProfile";
-    targetId?: string;
-    profile?: {
-      courses: string[];
-      studyStyle: string;
-      goal: string;
-    };
-  };
-
+  if (!user || !isStudent(user)) return error("Оюутны эрхээр нэвтэрнэ үү.", user ? 403 : 401);
+  const body = await readBody(req);
   const db = await readDb();
-
-  if (body.action === "registerProfile" && body.profile) {
-    if (!Array.isArray(body.profile.courses) || !body.profile.courses.every((course) => typeof course === "string") ||
-        typeof body.profile.studyStyle !== "string" || typeof body.profile.goal !== "string") {
-      return NextResponse.json({ error: "Буруу мэдээлэл." }, { status: 400 });
+  const own = db.studyProfiles.find((profile) => belongsTo(profile, user));
+  if (body.action === "saveProfile") {
+    const fields = parseBuddy(body);
+    if (!fields) return error("Профайлын мэдээллээ шалгана уу. Ур чадвар, хамтрах төрлөөс сонгоно уу.", 400);
+    const profile = saveProfile(db, user, fields, own);
+    await writeDb(db);
+    return NextResponse.json({ own: profileView(profile) }, { status: own ? 200 : 201 });
+  }
+  const target = db.studyProfiles.find((profile) => profile.id === body.targetId && !belongsTo(profile, user));
+  if (!own || !target || (body.action !== "like" && body.action !== "pass")) return error("Профайлаа үүсгээд сонголтоо хийнэ үү.", 400);
+  const activity = getBuddyActivity(db);
+  if (activity.swipes.some((swipe) => swipe.fromId === own.id && swipe.toId === target.id)) return error("Сонголт бүртгэгдсэн байна.", 409);
+  const createdAt = new Date().toISOString();
+  activity.swipes.push({ fromId: own.id, toId: target.id, createdAt, choice: body.action });
+  let match = null;
+  if (body.action === "like") {
+    activity.likes.push({ id: randomUUID(), fromId: own.id, toId: target.id, createdAt });
+    if (activity.likes.some((like) => like.fromId === target.id && like.toId === own.id)) {
+      match = { id: randomUUID(), studentAId: own.id, studentBId: target.id, createdAt };
+      activity.matches.push(match);
     }
-    const email = user.email;
-    const existingIdx = db.studyProfiles.findIndex((p) => p.email === email);
-    const nextProfile = {
-      id: existingIdx >= 0 ? db.studyProfiles[existingIdx].id : `sp-${Date.now()}`,
-      name: user.name,
-      email,
-      age: user.age ?? 19,
-      year: user.year ?? 2,
-      program: "ISM",
-      courses: body.profile.courses,
-      studyStyle: body.profile.studyStyle.trim(),
-      goal: body.profile.goal.trim(),
-    };
-    if (existingIdx >= 0) db.studyProfiles[existingIdx] = nextProfile;
-    else db.studyProfiles.unshift(nextProfile);
-    await writeDb(db);
-    return NextResponse.json({ profile: nextProfile }, { status: 201 });
   }
+  await writeDb(db);
+  return NextResponse.json({ match: match ? matchView(db, match, own.id) : null });
+}
 
-  const targetId = body.targetId;
-  if (body.action === "match" && targetId && db.studyProfiles.some((profile) => profile.id === targetId)) {
-    const email = user.email;
-    const current = db.matches[email] ?? [];
-    const exists = current.includes(targetId);
-    db.matches[email] = exists
-      ? current.filter((id) => id !== targetId)
-      : [...current, targetId];
-    await writeDb(db);
-    return NextResponse.json({ matched: !exists });
-  }
-
-  return NextResponse.json({ error: "Буруу хүсэлт." }, { status: 400 });
+export async function DELETE(req: Request) {
+  const user = await getSessionFromCookie();
+  if (!user || !isStudent(user)) return error("Оюутны эрхээр нэвтэрнэ үү.", user ? 403 : 401);
+  const body = await readBody(req);
+  const db = await readDb();
+  const own = db.studyProfiles.find((profile) => belongsTo(profile, user));
+  if (!own) return error("Профайл олдсонгүй.", 404);
+  if (body.action === "deleteProfile") removeProfile(db, own);
+  else if (body.action === "unmatch") {
+    const data = getBuddyActivity(db);
+    const match = data.matches.find((item) => item.id === body.matchId && (item.studentAId === own.id || item.studentBId === own.id));
+    if (!match) return error("Холболт олдсонгүй.", 404);
+    data.matches = data.matches.filter((item) => item.id !== match.id);
+    const { studentAId: a, studentBId: b } = match;
+    data.likes = data.likes.filter(({ fromId, toId }) => !((fromId === a && toId === b) || (fromId === b && toId === a)));
+  } else return error("Буруу үйлдэл.", 400);
+  await writeDb(db);
+  return NextResponse.json({ ok: true });
 }

@@ -1,14 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Course, Support } from "@/lib/types";
-
-export const NAV_ITEMS = [
-  { href: "/courses", label: "Хичээлүүд", blurb: "Хичээл бүрийн агуулга, шаардлагатай програм (Mac/Linux дэмжлэг)." },
-  { href: "/mentors", label: "Менторууд", blurb: "Хичээлийг өндөр дүнтэй үзсэн, чамд туслах оюутнууд." },
-  { href: "/professors", label: "Багш нар", blurb: "Заах арга барил, зөвлөгөө, холбоо барих мэдээлэл." },
-  { href: "/internships", label: "Дадлага", blurb: "Ур чадварт тань тохирсон дадлагын боломжууд.", soon: true },
-  { href: "/projects", label: "Төслийн сан", blurb: "Хичээлийн төслийг бодитоор хэрэгжүүлэх, багш нар үнэлгээ өгөх.", soon: true },
-];
+export { NAV_ITEMS } from "./nav-items";
 
 export const SEMESTER_LABEL: Record<Course["semester"], string> = {
   Fall: "Намар",
@@ -16,36 +9,43 @@ export const SEMESTER_LABEL: Record<Course["semester"], string> = {
   Both: "Намар, хавар",
 };
 
-export function Nav() {
+export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <header className="border-b border-black/10 dark:border-white/15">
-      <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4">
-        <Link href="/" className="mr-auto text-lg font-semibold">
-          UniHub
-        </Link>
-        {NAV_ITEMS.map((item) => (
-          <Link key={item.href} href={item.href} className="text-sm text-zinc-600 hover:text-foreground dark:text-zinc-400">
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-    </header>
+    <div className="mb-6 border-b border-ufe-blue/15 pb-4 dark:border-white/15">
+      <div className="flex items-center gap-2.5">
+        <span className="h-6 w-1.5 rounded-full bg-ufe-yellow" />
+        <h1 className="text-2xl font-bold tracking-tight text-ufe-blue dark:text-white">{title}</h1>
+      </div>
+      {subtitle && <p className="mt-1.5 pl-4 text-sm text-zinc-600 dark:text-zinc-400">{subtitle}</p>}
+    </div>
   );
 }
 
-export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
+export function ListContainer({ children }: { children: ReactNode }) {
   return (
-    <div className="mb-8">
-      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-      {subtitle && <p className="mt-2 text-zinc-600 dark:text-zinc-400">{subtitle}</p>}
+    <div className="divide-y divide-black/10 overflow-hidden rounded-lg border border-black/10 bg-surface shadow-xs dark:divide-white/10 dark:border-white/15">
+      {children}
     </div>
+  );
+}
+
+export function ListRow({ href, children }: { href?: string; children: ReactNode }) {
+  const cls =
+    "flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between" +
+    (href ? " transition-colors hover:bg-ufe-blue/[.04] dark:hover:bg-white/[.05]" : "");
+  return href ? (
+    <Link href={href} className={cls}>
+      {children}
+    </Link>
+  ) : (
+    <div className={cls}>{children}</div>
   );
 }
 
 export function Card({ href, children }: { href?: string; children: ReactNode }) {
   const cls =
-    "block rounded-xl border border-black/10 p-5 dark:border-white/15" +
-    (href ? " transition-colors hover:bg-black/[.03] dark:hover:bg-white/[.05]" : "");
+    "block rounded-lg border border-black/10 bg-surface p-5 shadow-xs dark:border-white/15" +
+    (href ? " transition-colors hover:border-ufe-blue/40 hover:bg-ufe-blue/[.03] dark:hover:bg-white/[.05]" : "");
   return href ? (
     <Link href={href} className={cls}>
       {children}
@@ -58,7 +58,7 @@ export function Card({ href, children }: { href?: string; children: ReactNode })
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-8">
-      <h2 className="mb-3 text-xl font-semibold">{title}</h2>
+      <h2 className="mb-3 text-lg font-semibold text-ufe-blue dark:text-ufe-yellow">{title}</h2>
       {children}
     </section>
   );
@@ -66,7 +66,9 @@ export function Section({ title, children }: { title: string; children: ReactNod
 
 export function Tag({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-block rounded-full bg-black/[.06] px-2.5 py-0.5 text-xs dark:bg-white/[.1]">{children}</span>
+    <span className="inline-block rounded bg-ufe-blue/10 px-2 py-0.5 text-xs font-medium text-ufe-blue dark:bg-ufe-yellow/15 dark:text-ufe-yellow">
+      {children}
+    </span>
   );
 }
 
@@ -85,7 +87,7 @@ export function ComingSoon({ title, description, plans }: { title: string; descr
   return (
     <>
       <PageHeader title={title} subtitle={description} />
-      <div className="rounded-xl border border-dashed border-black/20 p-6 dark:border-white/25">
+      <div className="rounded-lg border border-dashed border-ufe-blue/30 bg-surface p-6 dark:border-white/25">
         <p className="mb-3 font-medium">🚧 Прототип: хараахан хийгдээгүй. Төлөвлөгөө:</p>
         <ul className="list-disc space-y-1 pl-5 text-zinc-600 dark:text-zinc-400">
           {plans.map((p) => (

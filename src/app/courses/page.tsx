@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Card, PageHeader, Tag } from "@/components/ui";
+import { ListContainer, ListRow, PageHeader, SEMESTER_LABEL, Tag } from "@/components/ui";
 import { getCourses } from "@/lib/queries";
 import type { Course, Support } from "@/lib/types";
 
@@ -17,25 +17,30 @@ const OS_TAG: Record<Support, string> = { native: "✓", partial: "~", none: "�
 
 export default async function CoursesPage() {
   const courses = await getCourses();
-  // TODO: search and filters (department, OS compatibility)
   return (
     <>
-      <PageHeader title="Хичээлүүд" subtitle="Хичээл бүр юу заадаг, ямар програм хэрэгтэй вэ." />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <PageHeader
+        title="ISMD Хичээлүүд"
+        subtitle={`Мэдээллийн системийн менежментийн тэнхимийн ${courses.length} хичээл, шаардлагатай програм хангамж.`}
+      />
+      <ListContainer>
         {courses.map((c) => (
-          <Card key={c.id} href={`/courses/${c.id}`}>
-            <p className="text-xs text-zinc-500">
-              {c.code} · {c.department}
-            </p>
-            <h2 className="text-lg font-semibold">{c.name}</h2>
-            <p className="mt-1 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">{c.description}</p>
-            <div className="mt-3 flex gap-2">
+          <ListRow key={c.id} href={`/courses/${c.id}`}>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs font-bold text-ufe-blue dark:text-ufe-yellow">{c.code}</span>
+                <h2 className="font-semibold">{c.name}</h2>
+              </div>
+              <p className="mt-0.5 line-clamp-1 text-sm text-zinc-600 dark:text-zinc-400">{c.description}</p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
+              <span className="text-zinc-500">{c.credits} кр · {SEMESTER_LABEL[c.semester]}</span>
               <Tag>Mac {OS_TAG[worst(c, "mac")]}</Tag>
               <Tag>Linux {OS_TAG[worst(c, "linux")]}</Tag>
             </div>
-          </Card>
+          </ListRow>
         ))}
-      </div>
+      </ListContainer>
     </>
   );
 }

@@ -9,6 +9,7 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
+  { href: "/news", label: "Мэдээлэл", icon: "news", roles: ["guest", "student", "buddy", "professor", "admin"] },
   { href: "/courses", label: "Хичээлүүд", icon: "book", roles: ["guest", "student", "buddy", "professor", "admin"] },
   { href: "/professors", label: "Багш нар", icon: "faculty", roles: ["guest", "student", "buddy", "professor", "admin"] },
   { href: "/mentors", label: "Зөвлөх Buddy", icon: "faculty", roles: ["student", "admin"] },

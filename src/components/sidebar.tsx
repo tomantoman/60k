@@ -29,11 +29,15 @@ export function Sidebar() {
   async function handleLogout() {
     await fetch("/api/auth", { method: "DELETE" });
     setUser(null);
+    router.push("/");
     router.refresh();
   }
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+
+  const activeRole = user?.role ?? "guest";
+  const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(activeRole));
 
   return (
     <>
@@ -88,10 +92,10 @@ export function Sidebar() {
                     : "text-blue-100 hover:bg-white/10 hover:text-white"
                 }`}
               >
-                <span>Нүүр</span>
+                <span>{user ? "Нүүр" : "Нэвтрэх"}</span>
               </Link>
             </li>
-            {NAV_ITEMS.map((item) => {
+            {visibleItems.map((item) => {
               const active = isActive(item.href);
               return (
                 <li key={item.href}>
@@ -109,21 +113,6 @@ export function Sidebar() {
                 </li>
               );
             })}
-            {user?.role === "admin" && (
-              <li>
-                <Link
-                  href="/admin"
-                  onClick={() => setOpen(false)}
-                  className={`flex items-center justify-between rounded-md px-3.5 py-2 text-sm font-medium transition-colors ${
-                    isActive("/admin")
-                      ? "border-l-4 border-ufe-yellow bg-ufe-blue-deep text-white"
-                      : "text-blue-100 hover:bg-white/10 hover:text-white"
-                  }`}
-                >
-                  <span>Админ самбар</span>
-                </Link>
-              </li>
-            )}
           </ul>
         </nav>
 
@@ -138,13 +127,15 @@ export function Sidebar() {
               </div>
               <div className="truncate text-[11px] text-blue-200">{user.email}</div>
               <div className="flex items-center gap-2 pt-1">
-                <Link
-                  href="/requests"
-                  onClick={() => setOpen(false)}
-                  className="rounded bg-white/15 px-2.5 py-1 text-xs font-medium text-white hover:bg-white/25"
-                >
-                  Хүсэлтүүд
-                </Link>
+                {user.role !== "professor" && (
+                  <Link
+                    href="/requests"
+                    onClick={() => setOpen(false)}
+                    className="rounded bg-white/15 px-2.5 py-1 text-xs font-medium text-white hover:bg-white/25"
+                  >
+                    Хүсэлтүүд
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={handleLogout}

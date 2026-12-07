@@ -202,7 +202,7 @@ export default function MatchPage() {
                   </button>
                   {p.matchedByMe && (
                     <Link
-                      href={`/chat?channel=${encodeURIComponent(`dm:${p.email}`)}`}
+                      href={`/chat?dm=${encodeURIComponent(p.email)}`}
                       className="rounded-md border border-ufe-blue px-3 py-1.5 text-xs font-semibold text-ufe-blue hover:bg-ufe-blue/5 dark:border-blue-400 dark:text-blue-300"
                     >
                       Чатлах

@@ -4,7 +4,7 @@ import { readDb, stripPassword, writeDb, type SessionUser } from "@/lib/db";
 
 const COOKIE_NAME = "ufe_ism_user";
 
-async function getSessionFromCookie(): Promise<SessionUser | null> {
+export async function getSessionFromCookie(): Promise<SessionUser | null> {
   const store = await cookies();
   const raw = store.get(COOKIE_NAME)?.value;
   if (!raw) return null;
@@ -28,8 +28,21 @@ function withCookie(res: NextResponse, user: SessionUser) {
   return res;
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const suggest = url.searchParams.get("suggest");
   const user = await getSessionFromCookie();
+
+  if (suggest === "1") {
+    const db = await readDb();
+    const directory = db.users.map((u) => ({
+      name: u.name,
+      email: u.email,
+      role: u.role,
+    }));
+    return NextResponse.json({ user, directory });
+  }
+
   return NextResponse.json({ user });
 }
 
@@ -105,7 +118,6 @@ export async function POST(req: Request) {
     return withCookie(NextResponse.json({ user: safe }), safe);
   }
 
-  // Standard password login
   const password = (body.password ?? "").trim();
   if (!email || !password) {
     return NextResponse.json({ error: "Имэйл болон нууц үгээ оруулна уу." }, { status: 400 });

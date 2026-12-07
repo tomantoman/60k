@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getSessionFromCookie } from "@/app/api/auth/route";
 import {
   getBuddyRatings,
   listRequests,
@@ -9,7 +10,30 @@ import {
 } from "@/lib/db";
 
 export async function GET() {
-  const [requests, ratings] = await Promise.all([listRequests(), getBuddyRatings()]);
+  const [user, allRequests, ratings] = await Promise.all([
+    getSessionFromCookie(),
+    listRequests(),
+    getBuddyRatings(),
+  ]);
+
+  if (!user) {
+    return NextResponse.json({ requests: [], ratings }, { status: 401 });
+  }
+
+  let requests: HelpRequest[] = [];
+  if (user.role === "admin") {
+    requests = allRequests;
+  } else if (user.role === "buddy") {
+    requests = allRequests.filter(
+      (r) =>
+        (user.mentorId && r.toMentorId === user.mentorId) ||
+        r.toMentorName === user.name ||
+        r.fromEmail === user.email
+    );
+  } else if (user.role === "student") {
+    requests = allRequests.filter((r) => r.fromEmail === user.email);
+  }
+
   return NextResponse.json({ requests, ratings });
 }
 
@@ -59,6 +83,11 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   try {
+    const user = await getSessionFromCookie();
+    if (!user) {
+      return NextResponse.json({ error: "Нэвтэрсний дараа өөрчилнө үү." }, { status: 401 });
+    }
+
     const body = (await req.json()) as {
       id?: string;
       status?: RequestStatus;
@@ -77,11 +106,21 @@ export async function PATCH(req: Request) {
     }
 
     const current = db.requests[idx];
+    const isTargetBuddy =
+      user.role === "admin" ||
+      (user.role === "buddy" &&
+        ((user.mentorId && current.toMentorId === user.mentorId) || current.toMentorName === user.name));
+    const isSender = current.fromEmail === user.email;
+
+    if (!isTargetBuddy && !isSender) {
+      return NextResponse.json({ error: "Хандах эрхгүй байна." }, { status: 403 });
+    }
+
     db.requests[idx] = {
       ...current,
-      ...(body.status ? { status: body.status } : {}),
-      ...(body.reply !== undefined ? { reply: body.reply } : {}),
-      ...(body.feedback
+      ...(isTargetBuddy && body.status ? { status: body.status } : {}),
+      ...(isTargetBuddy && body.reply !== undefined ? { reply: body.reply } : {}),
+      ...(isSender && body.feedback
         ? {
             feedback: {
               rating: Math.min(5, Math.max(1, Number(body.feedback.rating) || 5)),

@@ -23,7 +23,7 @@ export default function RequestsPage() {
   async function refreshAll() {
     const [authRes, reqRes] = await Promise.all([fetch("/api/auth"), fetch("/api/requests")]);
     const authData = (await authRes.json()) as { user: SessionUser | null };
-    const reqData = (await reqRes.json()) as { requests: HelpRequest[] };
+    const reqData = reqRes.ok ? ((await reqRes.json()) as { requests: HelpRequest[] }) : { requests: [] };
     setUser(authData.user);
     setRequests(reqData.requests);
   }
@@ -31,8 +31,12 @@ export default function RequestsPage() {
   useEffect(() => {
     let active = true;
     Promise.all([fetch("/api/auth"), fetch("/api/requests")])
-      .then(([authRes, reqRes]) => Promise.all([authRes.json(), reqRes.json()]))
-      .then(([authData, reqData]: [{ user: SessionUser | null }, { requests: HelpRequest[] }]) => {
+      .then(async ([authRes, reqRes]) => {
+        const authData = (await authRes.json()) as { user: SessionUser | null };
+        const reqData = reqRes.ok ? ((await reqRes.json()) as { requests: HelpRequest[] }) : { requests: [] };
+        return [authData, reqData] as const;
+      })
+      .then(([authData, reqData]) => {
         if (!active) return;
         setUser(authData.user);
         setRequests(reqData.requests);
@@ -66,33 +70,32 @@ export default function RequestsPage() {
     if (res.ok) await refreshAll();
   }
 
-  const scoped = user
-    ? user.role === "admin"
-      ? requests
-      : user.role === "buddy" && user.mentorId
-      ? requests.filter((r) => r.toMentorId === user.mentorId || r.fromEmail === user.email)
-      : requests.filter((r) => r.fromEmail === user.email)
-    : requests;
+  if (loading) {
+    return <p className="text-sm text-zinc-500">Ачааллаж байна...</p>;
+  }
 
-  const visibleRequests = filter === "all" ? scoped : scoped.filter((r) => r.status === filter);
+  if (!user) {
+    return (
+      <div className="rounded-lg border border-black/10 bg-surface p-6 text-sm dark:border-white/15">
+        <p className="mb-3 font-medium">
+          Хүсэлтүүд нь хувийн мэдээлэл тул зөвхөн нэвтэрсэн хэрэглэгч өөрийн хүсэлтийг харна.
+        </p>
+        <Link href="/login" className="inline-block rounded-md bg-ufe-blue px-4 py-2 text-xs font-semibold text-white">
+          Нэвтрэх
+        </Link>
+      </div>
+    );
+  }
+
+  const visibleRequests = filter === "all" ? requests : requests.filter((r) => r.status === filter);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-4 dark:border-white/15">
-        <div>
-          <h1 className="text-2xl font-bold text-ufe-blue dark:text-white">Хүсэлтүүд</h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Buddy руу илгээсэн хүсэлтүүд, хариу болон динамик үнэлгээний систем.
-          </p>
-        </div>
-        {!user && (
-          <Link
-            href="/login"
-            className="rounded-md bg-ufe-blue px-4 py-2 text-xs font-semibold text-white hover:bg-ufe-blue-deep"
-          >
-            Нэвтрэх
-          </Link>
-        )}
+      <div className="border-b border-black/10 pb-4 dark:border-white/15">
+        <h1 className="text-2xl font-bold text-ufe-blue dark:text-white">Миний хүсэлтүүд</h1>
+        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          Зөвхөн танд хамаарах хүсэлтүүд, хариу болон динамик үнэлгээний систем.
+        </p>
       </div>
 
       {/* Filter tabs */}
@@ -120,27 +123,27 @@ export default function RequestsPage() {
         ))}
       </div>
 
-      {loading ? (
-        <p className="text-sm text-zinc-500">Ачааллаж байна...</p>
-      ) : visibleRequests.length === 0 ? (
+      {visibleRequests.length === 0 ? (
         <div className="rounded-lg border border-dashed border-black/15 p-6 text-sm text-zinc-500 dark:border-white/15">
-          Энэ төлөвт хүсэлт алга.{" "}
-          <Link href="/mentors" className="text-ufe-blue underline dark:text-blue-400">
-            Buddy
-          </Link>{" "}
-          хэсгээс хүсэлт илгээж болно.
+          Танд энэ төлөвт хүсэлт алга.{" "}
+          {user.role === "student" && (
+            <Link href="/mentors" className="text-ufe-blue underline dark:text-blue-400">
+              Buddy хэсгээс хүсэлт илгээх →
+            </Link>
+          )}
         </div>
       ) : (
         <div className="divide-y divide-black/10 rounded-lg border border-black/10 bg-surface dark:divide-white/10 dark:border-white/15">
           {visibleRequests.map((r) => {
             const st = STATUS_LABEL[r.status];
             const canManage =
-              user?.role === "admin" ||
-              (user?.role === "buddy" && (!user.mentorId || user.mentorId === r.toMentorId));
+              user.role === "admin" ||
+              (user.role === "buddy" &&
+                ((user.mentorId && user.mentorId === r.toMentorId) || r.toMentorName === user.name));
             const canGiveFeedback =
               (r.status === "completed" || r.status === "accepted") &&
               !r.feedback &&
-              (!user || user.email === r.fromEmail || user.role === "student");
+              user.email === r.fromEmail;
 
             return (
               <div key={r.id} className="space-y-3 p-4">
@@ -185,7 +188,6 @@ export default function RequestsPage() {
                   </div>
                 )}
 
-                {/* Dynamic feedback form */}
                 {canGiveFeedback && (
                   <div className="flex flex-col gap-2 rounded-md border border-dashed border-ufe-blue/30 bg-ufe-blue/[.02] p-3 sm:flex-row sm:items-center dark:border-white/20">
                     <select
@@ -216,7 +218,6 @@ export default function RequestsPage() {
                   </div>
                 )}
 
-                {/* Buddy management actions */}
                 {canManage && (
                   <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center">
                     <input

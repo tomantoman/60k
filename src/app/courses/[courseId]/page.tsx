@@ -21,7 +21,7 @@ export default async function CoursePage({ params }: PageProps<"/courses/[course
   return (
     <>
       <p className="mb-2 text-sm text-zinc-500">
-        <Link href="/courses">← Хичээлүүд</Link>
+        <Link href="/courses" className="hover:underline">← Хичээлүүд</Link>
       </p>
       <PageHeader title={`${course.code}: ${course.name}`} subtitle={course.description} />
       <div className="flex flex-wrap gap-2">
@@ -31,7 +31,7 @@ export default async function CoursePage({ params }: PageProps<"/courses/[course
       </div>
 
       <Section title="Сэдвүүд">
-        <ul className="list-disc pl-5">
+        <ul className="list-disc pl-5 text-sm">
           {course.topics.map((t) => (
             <li key={t}>{t}</li>
           ))}
@@ -39,24 +39,22 @@ export default async function CoursePage({ params }: PageProps<"/courses/[course
       </Section>
 
       <Section title="Програм ба үйлдлийн системийн нийцтэй байдал">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-lg border border-black/10 bg-surface p-4 dark:border-white/15">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-black/10 dark:border-white/15">
               <tr>
                 <th className="py-2 pr-4">Програм</th>
                 <th className="py-2 pr-4">Windows</th>
                 <th className="py-2 pr-4">macOS</th>
-                <th className="py-2 pr-4">Linux</th>
                 <th className="py-2">Тэмдэглэл / орлуулах програм</th>
               </tr>
             </thead>
             <tbody>
               {course.software.map((s) => (
-                <tr key={s.name} className="border-b border-black/5 align-top dark:border-white/10">
+                <tr key={s.name} className="border-b border-black/5 align-top last:border-0 dark:border-white/10">
                   <td className="py-2 pr-4 font-medium">{s.name}</td>
                   <td className="py-2 pr-4"><SupportCell value={s.windows} /></td>
                   <td className="py-2 pr-4"><SupportCell value={s.mac} /></td>
-                  <td className="py-2 pr-4"><SupportCell value={s.linux} /></td>
                   <td className="py-2 text-zinc-600 dark:text-zinc-400">
                     {s.notes}
                     {s.alternative && <div>Орлуулах: {s.alternative}</div>}
@@ -79,9 +77,9 @@ export default async function CoursePage({ params }: PageProps<"/courses/[course
         </div>
       </Section>
 
-      <Section title="Энэ хичээлийн менторууд">
+      <Section title="Энэ хичээлийн ур чадвартай оюутнууд">
         {mentors.length === 0 ? (
-          <p className="text-zinc-500">Одоогоор ментор алга.</p>
+          <p className="text-sm text-zinc-500">Одоогоор бүртгэлтэй оюутан алга.</p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {mentors.map((m) => (

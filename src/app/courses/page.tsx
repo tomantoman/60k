@@ -6,7 +6,7 @@ import type { Course, Support } from "@/lib/types";
 export const metadata: Metadata = { title: "Хичээлүүд" };
 
 /** The worst support level across all of a course's software, per OS. */
-function worst(course: Course, os: "mac" | "linux"): Support {
+function worst(course: Course, os: "windows" | "mac"): Support {
   const levels = course.software.map((s) => s[os]);
   if (levels.includes("none")) return "none";
   if (levels.includes("partial")) return "partial";
@@ -20,8 +20,8 @@ export default async function CoursesPage() {
   return (
     <>
       <PageHeader
-        title="ISMD Хичээлүүд"
-        subtitle={`Мэдээллийн системийн менежментийн тэнхимийн ${courses.length} хичээл, шаардлагатай програм хангамж.`}
+        title="Хичээлүүд"
+        subtitle={`Нийт ${courses.length} хичээл — Windows болон macOS програм хангамжийн дэмжлэгтэй.`}
       />
       <ListContainer>
         {courses.map((c) => (
@@ -34,9 +34,11 @@ export default async function CoursesPage() {
               <p className="mt-0.5 line-clamp-1 text-sm text-zinc-600 dark:text-zinc-400">{c.description}</p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
-              <span className="text-zinc-500">{c.credits} кр · {SEMESTER_LABEL[c.semester]}</span>
+              <span className="text-zinc-500">
+                {c.credits} кр · {SEMESTER_LABEL[c.semester]}
+              </span>
+              <Tag>Windows {OS_TAG[worst(c, "windows")]}</Tag>
               <Tag>Mac {OS_TAG[worst(c, "mac")]}</Tag>
-              <Tag>Linux {OS_TAG[worst(c, "linux")]}</Tag>
             </div>
           </ListRow>
         ))}

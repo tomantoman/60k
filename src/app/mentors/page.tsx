@@ -1,38 +1,81 @@
 import type { Metadata } from "next";
-import { ListContainer, ListRow, PageHeader, Tag } from "@/components/ui";
+import Link from "next/link";
+import { RequestButton } from "@/components/request-modal";
+import { ListContainer, PageHeader, Tag } from "@/components/ui";
 import { getCourses, getMentors } from "@/lib/queries";
+import type { Course } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Менторууд" };
+export const metadata: Metadata = { title: "Ур чадвартай оюутнууд" };
 
 export default async function MentorsPage() {
   const [mentors, courses] = await Promise.all([getMentors(), getCourses()]);
-  const courseCode = (id: string) => courses.find((c) => c.id === id)?.code ?? id;
+  const courseById = (id: string) => courses.find((c) => c.id === id);
+
+  const ranked = [...mentors].sort((a, b) => {
+    const avgA = a.skills.reduce((s, x) => s + x.level, 0) / Math.max(1, a.skills.length);
+    const avgB = b.skills.reduce((s, x) => s + x.level, 0) / Math.max(1, b.skills.length);
+    return avgB - avgA;
+  });
 
   return (
     <>
       <PageHeader
-        title="Менторууд"
-        subtitle="ISMD-ийн хичээлийг өндөр дүнтэй үзсэн ахлах курсийн оюутнууд чамд тусална."
+        title="Ур чадвартай оюутнууд"
+        subtitle="Тухайн хичээл, ур чадвараараа тэргүүлж буй ахлах курсийн оюутнууд руу хүсэлт илгээж зөвлөгөө аваарай."
       />
       <ListContainer>
-        {mentors.map((m) => (
-          <ListRow key={m.id} href={`/mentors/${m.id}`}>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-semibold text-ufe-blue dark:text-white">{m.name}</h2>
-                <span className="text-xs text-zinc-500">
-                  {m.program} · {m.year}-р курс
-                </span>
+        {ranked.map((m, idx) => {
+          const studentCourses = m.mentorsCourseIds
+            .map((id) => courseById(id))
+            .filter((c): c is Course => Boolean(c));
+          return (
+            <div
+              key={m.id}
+              className="flex flex-col gap-3 px-4 py-4 lg:flex-row lg:items-center lg:justify-between"
+            >
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-ufe-blue text-[11px] font-bold text-white">
+                    {idx + 1}
+                  </span>
+                  <Link
+                    href={`/mentors/${m.id}`}
+                    className="font-semibold text-ufe-blue hover:underline dark:text-white"
+                  >
+                    {m.name}
+                  </Link>
+                  <span className="text-xs text-zinc-500">
+                    {m.program} · {m.year}-р курс
+                  </span>
+                </div>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">{m.bio}</p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {m.skills.map((sk) => (
+                    <div
+                      key={sk.name}
+                      className="flex items-center gap-2 rounded-md border border-black/10 bg-background px-2.5 py-1 text-xs dark:border-white/15"
+                    >
+                      <span className="font-medium">{sk.name}</span>
+                      <span className="font-mono font-bold text-ufe-blue dark:text-ufe-yellow">{sk.level}/5</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <p className="mt-0.5 line-clamp-1 text-sm text-zinc-600 dark:text-zinc-400">{m.bio}</p>
+              <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-col lg:items-end">
+                <div className="flex flex-wrap gap-1.5">
+                  {studentCourses.map((c) => (
+                    <Tag key={c.id}>{c.code}</Tag>
+                  ))}
+                </div>
+                <RequestButton
+                  mentorId={m.id}
+                  mentorName={m.name}
+                  courses={studentCourses.map((c) => ({ code: c.code, name: c.name }))}
+                />
+              </div>
             </div>
-            <div className="flex shrink-0 flex-wrap gap-1.5">
-              {m.mentorsCourseIds.map((id) => (
-                <Tag key={id}>{courseCode(id)}</Tag>
-              ))}
-            </div>
-          </ListRow>
-        ))}
+          );
+        })}
       </ListContainer>
     </>
   );

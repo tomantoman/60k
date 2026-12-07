@@ -1,13 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import type { SessionUser } from "@/lib/db";
 import { NAV_ITEMS } from "./nav-items";
 
 export function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [user, setUser] = useState<SessionUser | null>(null);
+
+  useEffect(() => {
+    fetch("/api/auth")
+      .then((r) => r.json())
+      .then((d: { user: SessionUser | null }) => setUser(d.user))
+      .catch(() => {});
+  }, [pathname]);
+
+  async function handleLogout() {
+    await fetch("/api/auth", { method: "DELETE" });
+    setUser(null);
+    router.refresh();
+  }
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
@@ -16,16 +32,16 @@ export function Sidebar() {
     <>
       {/* Mobile top bar */}
       <div className="flex items-center justify-between border-b border-ufe-blue-deep bg-ufe-blue px-4 py-3 text-white lg:hidden">
-        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded bg-ufe-yellow text-xs font-bold text-ufe-blue-deep">
+        <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
+          <span className="inline-flex h-7 items-center justify-center rounded border border-white/30 bg-white/10 px-2 text-xs font-bold text-white">
             UFE
           </span>
-          <span>UFE · ISM</span>
+          <span>ISM Portal</span>
         </Link>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="rounded border border-white/25 px-2.5 py-1 text-xs font-medium hover:bg-white/10"
+          className="rounded border border-white/25 px-3 py-1 text-xs font-medium hover:bg-white/10"
           aria-label="Цэс нээх"
         >
           {open ? "Хаах" : "Цэс"}
@@ -35,31 +51,31 @@ export function Sidebar() {
       {/* Left InfoSys-style sidebar */}
       <aside
         className={`${
-          open ? "block" : "hidden"
-        } w-full shrink-0 border-b border-ufe-blue-deep bg-ufe-blue text-white lg:block lg:min-h-screen lg:w-64 lg:border-b-0 lg:border-r`}
+          open ? "flex" : "hidden"
+        } w-full shrink-0 flex-col border-b border-ufe-blue-deep bg-ufe-blue text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:border-b-0 lg:border-r`}
       >
-        <div className="hidden border-b border-white/15 px-5 py-5 lg:block">
+        <div className="hidden border-b border-white/15 px-6 py-5 lg:block">
           <Link href="/" className="flex items-center gap-3">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-ufe-yellow text-sm font-extrabold text-ufe-blue-deep shadow-sm">
+            <span className="inline-flex h-9 w-11 items-center justify-center rounded-md border border-white/30 bg-white/10 text-sm font-bold tracking-wide text-white">
               UFE
             </span>
             <div>
-              <div className="text-base font-bold leading-tight tracking-tight">UFE · ISM</div>
-              <div className="text-[11px] text-blue-200">Мэдээллийн системийн тэнхим</div>
+              <div className="text-base font-bold leading-tight tracking-tight text-white">ISM Portal</div>
+              <div className="text-xs text-blue-200">Мэдээллийн систем</div>
             </div>
           </Link>
         </div>
 
-        <nav className="px-2.5 py-3">
-          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-blue-200/80">
-            Үндсэн цэс
+        <nav className="flex-1 overflow-y-auto px-3 py-4">
+          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-blue-200/75">
+            Цэс
           </p>
           <ul className="space-y-1">
             <li>
               <Link
                 href="/"
                 onClick={() => setOpen(false)}
-                className={`flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                className={`flex items-center justify-between rounded-md px-3.5 py-2.5 text-sm font-medium transition-colors ${
                   isActive("/")
                     ? "border-l-4 border-ufe-yellow bg-ufe-blue-deep text-white"
                     : "text-blue-100 hover:bg-white/10 hover:text-white"
@@ -75,7 +91,7 @@ export function Sidebar() {
                   <Link
                     href={item.href}
                     onClick={() => setOpen(false)}
-                    className={`flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                    className={`flex items-center justify-between rounded-md px-3.5 py-2.5 text-sm font-medium transition-colors ${
                       active
                         ? "border-l-4 border-ufe-yellow bg-ufe-blue-deep text-white"
                         : "text-blue-100 hover:bg-white/10 hover:text-white"
@@ -83,7 +99,7 @@ export function Sidebar() {
                   >
                     <span>{item.label}</span>
                     {item.soon && (
-                      <span className="rounded bg-ufe-yellow/20 px-1.5 py-0.5 text-[10px] font-semibold text-ufe-yellow">
+                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-blue-100">
                         Удахгүй
                       </span>
                     )}
@@ -94,13 +110,44 @@ export function Sidebar() {
           </ul>
         </nav>
 
-        <div className="mt-auto border-t border-white/15 px-5 py-4 text-xs text-blue-200">
-          <div>СЭЗИС · ISMD</div>
+        <div className="border-t border-white/15 p-4">
+          {user ? (
+            <div className="space-y-2 rounded-md bg-ufe-blue-deep/80 p-3">
+              <div className="truncate text-sm font-semibold text-white">{user.name}</div>
+              <div className="truncate text-[11px] text-blue-200">
+                {user.role === "skilled" ? "Ур чадвартай оюутан" : "Оюутан"} · {user.email}
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <Link
+                  href="/requests"
+                  onClick={() => setOpen(false)}
+                  className="rounded bg-white/15 px-2.5 py-1 text-xs font-medium text-white hover:bg-white/25"
+                >
+                  Хүсэлтүүд
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="ml-auto text-xs text-blue-200 hover:text-white"
+                >
+                  Гарах
+                </button>
+              </div>
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              onClick={() => setOpen(false)}
+              className="block w-full rounded-md bg-white/15 px-3 py-2 text-center text-sm font-semibold text-white transition-colors hover:bg-white/25"
+            >
+              Нэвтрэх
+            </Link>
+          )}
           <a
             href="https://infosys.ufe.edu.mn/"
             target="_blank"
             rel="noreferrer"
-            className="mt-1 inline-block text-ufe-yellow hover:underline"
+            className="mt-3 block text-center text-xs text-blue-200 hover:text-white hover:underline"
           >
             InfoSys руу орох →
           </a>

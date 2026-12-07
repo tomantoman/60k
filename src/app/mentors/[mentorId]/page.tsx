@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { RequestButton } from "@/components/request-modal";
 import { Card, PageHeader, Section, Tag } from "@/components/ui";
 import { getCoursesByIds, getMentor, getMentors } from "@/lib/queries";
+import type { Course } from "@/lib/types";
 
 export async function generateStaticParams() {
   const mentors = await getMentors();
@@ -18,21 +20,33 @@ export default async function MentorPage({ params }: PageProps<"/mentors/[mentor
     ...mentor.grades.map((g) => g.courseId),
   ]);
   const course = (id: string) => courses.find((c) => c.id === id);
+  const mentoredCourses = mentor.mentorsCourseIds
+    .map((id) => course(id))
+    .filter((c): c is Course => Boolean(c));
 
   return (
     <>
       <p className="mb-2 text-sm text-zinc-500">
-        <Link href="/mentors">← Менторууд</Link>
+        <Link href="/mentors" className="hover:underline">← Ур чадвартай оюутнууд</Link>
       </p>
-      <PageHeader title={mentor.name} subtitle={`${mentor.program} · ${mentor.year}-р курс`} />
-      <p>{mentor.bio}</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex-1">
+          <PageHeader title={mentor.name} subtitle={`${mentor.program} · ${mentor.year}-р курс`} />
+        </div>
+        <RequestButton
+          mentorId={mentor.id}
+          mentorName={mentor.name}
+          courses={mentoredCourses.map((c) => ({ code: c.code, name: c.name }))}
+        />
+      </div>
+
+      <p className="text-sm text-zinc-700 dark:text-zinc-300">{mentor.bio}</p>
       <div className="mt-4 space-y-1 text-sm">
         <p><span className="text-zinc-500">Холбоо барих:</span> {mentor.contact}</p>
         <p><span className="text-zinc-500">Боломжтой цаг:</span> {mentor.availability}</p>
       </div>
-      {/* TODO: "Request mentoring" button and booking flow */}
 
-      <Section title="Менторлодог хичээлүүд">
+      <Section title="Тусалж чадах хичээлүүд">
         <div className="flex flex-wrap gap-2">
           {mentor.mentorsCourseIds.map((id) => (
             <Link key={id} href={`/courses/${id}`}>
@@ -46,7 +60,7 @@ export default async function MentorPage({ params }: PageProps<"/mentors/[mentor
       <div className="grid gap-4 md:grid-cols-2">
         <Section title="Дүн">
           <Card>
-            <p className="mb-3 text-xs text-zinc-500">Хичээлийн албан ёсны дүн. TODO: их сургуулийн бүртгэлтэй тулгах.</p>
+            <p className="mb-3 text-xs text-zinc-500">Хичээлийн албан ёсны дүн.</p>
             <table className="w-full text-left text-sm">
               <tbody>
                 {mentor.grades.map((g) => (
@@ -64,16 +78,16 @@ export default async function MentorPage({ params }: PageProps<"/mentors/[mentor
 
         <Section title="Ур чадвар">
           <Card>
-            <p className="mb-3 text-xs text-zinc-500">Практик ур чадвар. TODO: үнэлгээний системтэй холбох.</p>
+            <p className="mb-3 text-xs text-zinc-500">Практик ур чадварын үнэлгээ.</p>
             <ul className="space-y-2 text-sm">
               {mentor.skills.map((s) => (
                 <li key={s.name}>
                   <div className="flex justify-between">
                     <span>{s.name}</span>
-                    <span className="text-zinc-500">{s.level}/5</span>
+                    <span className="font-mono text-zinc-500">{s.level}/5</span>
                   </div>
                   <div className="mt-1 h-1.5 rounded-full bg-black/10 dark:bg-white/15">
-                    <div className="h-1.5 rounded-full bg-foreground" style={{ width: `${s.level * 20}%` }} />
+                    <div className="h-1.5 rounded-full bg-ufe-blue dark:bg-ufe-yellow" style={{ width: `${s.level * 20}%` }} />
                   </div>
                   {s.evaluatedBy && <p className="mt-0.5 text-xs text-zinc-500">{s.evaluatedBy}</p>}
                 </li>

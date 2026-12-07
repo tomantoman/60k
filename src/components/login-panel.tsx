@@ -6,7 +6,7 @@ import { Icon } from "./icon";
 import type { SessionUser } from "@/lib/db";
 
 const QUICK_DEMOS: { label: string; email: string; role: string }[] = [
-  { label: "Э.Цогт-Очир", email: "b25fa1789@ufe.edu.mn", role: "Оюутан" },
+  { label: "Б.Тэмүүжин", email: "b25fa1789@ufe.edu.mn", role: "Оюутан" },
   { label: "Б.Түвшинбаяр", email: "tuvshin@ufe.edu.mn", role: "Buddy" },
   { label: "Э.Номин-Эрдэнэ", email: "b23fa1042@ufe.edu.mn", role: "Buddy" },
   { label: "Г.Эрдэнэцэцэг", email: "erdenetsetseg.g@ufe.edu.mn", role: "Багш" },

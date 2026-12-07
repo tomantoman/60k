@@ -173,7 +173,7 @@ const INITIAL_DB: DbSchema = {
   users: [
     {
       id: "u-student-1",
-      name: "Э.Цогт-Очир",
+      name: "Б.Тэмүүжин",
       email: "b25fa1789@ufe.edu.mn",
       password: "1234",
       role: "student",
@@ -249,7 +249,7 @@ const INITIAL_DB: DbSchema = {
   requests: [
     {
       id: "req-1",
-      fromName: "Э.Цогт-Очир",
+      fromName: "Б.Тэмүүжин",
       fromEmail: "b25fa1789@ufe.edu.mn",
       toMentorId: "m-tuvshin",
       toMentorName: "Б.Түвшинбаяр",
@@ -345,7 +345,7 @@ const INITIAL_DB: DbSchema = {
       id: "proj-1",
       title: "UFE Оюутны хичээлийн хуваарь ба тэмдэглэлийн вэб апп",
       courseCode: "SWE334",
-      authorName: "Э.Цогт-Очир",
+      authorName: "Б.Тэмүүжин",
       authorEmail: "b25fa1789@ufe.edu.mn",
       summary: "Next.js болон PostgreSQL ашиглан оюутнууд хичээлийн даалгавар, дедлайнаа нэг дор хянах систем.",
       repoUrl: "https://github.com/tomantoman/60k",

@@ -62,14 +62,14 @@ npm run start
 
 | Role | Email | Notes |
 |---|---|---|
-| Student | b25fa1789@ufe.edu.mn | Э.Цогт-Очир |
+| Student | b25fa1789@ufe.edu.mn | Б.Тэмүүжин |
 | Student | b25fa1412@ufe.edu.mn | Has a pending Buddy application |
 | Buddy | tuvshin@ufe.edu.mn | Rating 5.0: qualifies for every internship |
 | Buddy | b23fa1042@ufe.edu.mn | Rating 4.0: qualifies for only some internships |
 | Teacher | erdenetsetseg.g@ufe.edu.mn | |
 | Admin | admin@ufe.edu.mn | |
 
-In demo mode, the Buddy profiles of Э.Цогт-Очир and Б.Түвшинбаяр like back automatically, so a newly registered account can show a match straight away.
+In demo mode, the Buddy profiles of Б.Тэмүүжин and Б.Түвшинбаяр like back automatically, so a newly registered account can show a match straight away.
 
 ### Known limitations of demo mode
 

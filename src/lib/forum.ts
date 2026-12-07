@@ -2,9 +2,9 @@
 export const FORUM_BOARDS = [
   { id: "general", name: "Ерөнхий", description: "Тэнхим, оюутны амьдрал, ерөнхий яриа" },
   { id: "courses", name: "Хичээлийн асуулт", description: "Даалгавар, бие даалт, шалгалтын асуултууд" },
-  { id: "setup", name: "Програм & тохиргоо", description: "Програм суулгах, Mac/Linux/Windows тохиргоо" },
-  { id: "teams", name: "Баг & төсөл", description: "Төслийн баг, хакатон, хамтрагч хайх" },
-  { id: "career", name: "Дадлага & карьер", description: "Дадлага, ярилцлага, ажлын туршлага" },
+  { id: "setup", name: "Програм тохиргоо", description: "Програм суулгах, Mac/Linux/Windows тохиргоо" },
+  { id: "teams", name: "Баг, төсөл", description: "Төслийн баг, хакатон, хамтрагч хайх" },
+  { id: "career", name: "Дадлага, карьер", description: "Дадлага, ярилцлага, ажлын туршлага" },
 ] as const;
 
 export type ForumSort = "hot" | "new" | "top";

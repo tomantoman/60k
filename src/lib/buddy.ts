@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { stringList, textField } from "./api-input";
 import type { readDb, BuddyActivity, BuddyMatch, SessionUser, StudyProfile } from "./db";
-import { COLLABORATION, type BuddyCard, type BuddyMatchView } from "./buddy-types";
+import { COLLABORATION, PROGRAMS, type BuddyCard, type BuddyMatchView } from "./buddy-types";
 
 type Database = Awaited<ReturnType<typeof readDb>>;
 const CONTACT_EMAIL = /[\w.!#$%&'*+\/=?^`{|}~-]+@[\w.-]+\.[\w-]+/gi;
@@ -41,7 +41,7 @@ export function parseBuddy(body: Record<string, unknown>) {
   const interests = stringList(body.interests, 12, 40);
   const collaboration = stringList(body.collaboration, 3, 16);
   const year = body.year;
-  if (!name || !group || !bio || !goal || !skills?.length || !interests || !collaboration?.length ||
+  if (!name || !PROGRAMS.includes(group) || !bio || !goal || !skills?.length || !interests || !collaboration?.length ||
       typeof year !== "number" || !Number.isInteger(year) || year < 1 || year > 6 ||
       collaboration.some((choice) => !Object.hasOwn(COLLABORATION, choice))) return null;
   return { name, year, group, bio, goal, skills, interests, collaboration: collaboration as NonNullable<StudyProfile["collaboration"]> };

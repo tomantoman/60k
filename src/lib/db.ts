@@ -303,6 +303,7 @@ const INITIAL_DB: DbSchema = {
       age: 19,
       year: 2,
       program: "ISM",
+      group: "Өдрийн хөтөлбөр",
       courses: ["ISA231", "SWE331", "EIWD215"],
       studyStyle: "Орой 18:00-20:00 номын санд эсвэл Discord дээр хамт код бичих",
       goal: "Шалгалтад хамт бэлдэх, лабораторийн даалгавар хуваалцах",
@@ -314,6 +315,7 @@ const INITIAL_DB: DbSchema = {
       age: 19,
       year: 2,
       program: "ISM",
+      group: "Хамтарсан хөтөлбөр",
       courses: ["APF221", "DBM121", "ISA231"],
       studyStyle: "Өдрийн цагаар B байранд хамт бодлого бодох",
       goal: "Алгоритм ба SQL дадлага хамт хийх",
@@ -325,6 +327,7 @@ const INITIAL_DB: DbSchema = {
       age: 20,
       year: 3,
       program: "ISM",
+      group: "BTEC",
       courses: ["ISA332", "SWE331", "DBP221"],
       studyStyle: "Амралтын өдрүүдэд онлайн уулзаж төсөл дээр суух",
       goal: "Python өгөгдлийн шинжилгээ ба бизнесийн шинжилгээний баг бүрдүүлэх",
@@ -501,7 +504,7 @@ export async function readPersistedDb(): Promise<DbSchema> {
         const account = initial.users.find((user) => user.id === sample.userId);
         if (!account) continue;
         initial.studyProfiles.unshift({ ...sample, name: account.name, id: "demo-buddy-" + account.id, email: account.email, year: account.year ?? 2, age: 19,
-          group: "ISM-A", program: "ISM", courses: ["ISM221"], studyStyle: "Багаар суралцах", bio: "Хичээлийн сэдвээ багаар давтах дуртай.",
+          group: "Өдрийн хөтөлбөр", program: "ISM", courses: ["ISM221"], studyStyle: "Багаар суралцах", bio: "Хичээлийн сэдвээ багаар давтах дуртай.",
           goal: "Сургалтын төсөл дээр хамтарч ажиллах" });
       }
     }

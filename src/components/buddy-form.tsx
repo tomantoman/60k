@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { COLLABORATION, SKILLS, type BuddyProfileView } from "@/lib/buddy-types";
+import { COLLABORATION, PROGRAMS, SKILLS, type BuddyProfileView } from "@/lib/buddy-types";
 import type { BuddyCollaboration } from "@/lib/db";
 
 export type BuddyFields = Omit<BuddyProfileView, "id" | "email" | "userId">;
@@ -40,7 +40,12 @@ export function BuddyForm({ profile, account, accounts, onSave, busy }: {
       <label className="portal-field">Бүтэн нэр <input name="name" required maxLength={100} defaultValue={profile?.name ?? owner?.name} /></label>
       <label className="portal-field">Имэйл <input readOnly value={email ?? ""} /></label>
       <label className="portal-field">Курс <input type="number" name="year" min={1} max={6} required defaultValue={profile?.year ?? owner?.year ?? 1} /></label>
-      <label className="portal-field">Анги, бүлэг <input name="group" required maxLength={60} defaultValue={profile?.group} /></label>
+      <label className="portal-field">Хөтөлбөр
+        <select name="group" required className="portal-control" defaultValue={PROGRAMS.includes(profile?.group ?? "") ? profile?.group : ""}>
+          <option value="" disabled>Сонгох</option>
+          {PROGRAMS.map((program) => <option key={program}>{program}</option>)}
+        </select>
+      </label>
     </div>
     <fieldset>
       <legend className="mb-2 text-sm font-semibold">Ур чадвар</legend>

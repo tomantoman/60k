@@ -287,7 +287,6 @@ export default function MatchPage() {
           <CardDetails card={match.profile} own={deck.own} />
           <a href={`mailto:${match.email}`} className="break-all text-sm font-semibold text-(--ufe-blue)">{match.email}</a>
           <div className="flex flex-wrap gap-2">
-            {match.chatId && <Link className="portal-primary-button" href={`/chat?peer=${encodeURIComponent(match.chatId)}`}><Icon name="chat" className="size-4" />Чат</Link>}
             <button className="portal-small-button" type="button" onClick={() => { setError(""); setConfirm({ kind: "match", id: match.id }); }}>Холболт цуцлах</button>
           </div>
         </article>)}

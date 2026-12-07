@@ -81,16 +81,6 @@ export interface BuddyActivity {
   swipes: { fromId: string; toId: string; choice: "like" | "pass"; createdAt: string }[];
 }
 
-export interface ChatMessage {
-  id: string;
-  channelId: string; // e.g. "group:ISM221" or "dm:u-student-1:u-buddy-tuvshin"
-  senderName: string;
-  senderEmail: string;
-  senderRole: UserRole;
-  text: string;
-  createdAt: string;
-}
-
 export interface ProjectReview {
   id: string;
   professorName: string;
@@ -123,12 +113,6 @@ export interface InternshipListing {
   applicants: string[]; // user emails
 }
 
-export interface ChatGroup {
-  id: string;
-  name: string;
-  memberIds: string[];
-}
-
 export interface FeedbackTicket {
   id: string;
   accountId?: string;
@@ -143,7 +127,6 @@ export interface FeedbackTicket {
 interface DbSchema {
   buddyActivity?: BuddyActivity;
   courses: Course[];
-  groups: ChatGroup[];
   tickets: FeedbackTicket[];
   passes: Record<string, string[]>;
   sessions: Record<string, { userId: string; expiresAt: number }>;
@@ -151,10 +134,35 @@ interface DbSchema {
   requests: HelpRequest[];
   studyProfiles: StudyProfile[];
   matches: Record<string, string[]>; // userEmail -> matched profileIds
-  messages: ChatMessage[];
   projects: StudentProject[];
   internships: InternshipListing[];
   news: NewsPost[];
+  forum: ForumPost[];
+}
+
+/** Votes are stored per user: +1 up, -1 down. Score = sum. */
+export type Votes = Record<string, 1 | -1>;
+
+export interface ForumComment {
+  id: string;
+  parentId?: string; // reply to another comment
+  authorId: string;
+  authorName: string;
+  body: string;
+  votes: Votes;
+  createdAt: string;
+}
+
+export interface ForumPost {
+  id: string;
+  board: string; // see FORUM_BOARDS in src/lib/forum.ts
+  title: string;
+  body: string;
+  authorId: string;
+  authorName: string;
+  votes: Votes;
+  comments: ForumComment[];
+  createdAt: string;
 }
 
 export interface NewsPost {
@@ -177,7 +185,6 @@ const DB_PATH = path.join(DB_DIR, "db.json");
 
 const INITIAL_DB: DbSchema = {
   courses: seedCourses,
-  groups: [],
   tickets: [],
   passes: {},
   sessions: {},
@@ -334,24 +341,81 @@ const INITIAL_DB: DbSchema = {
     },
   ],
   matches: {},
-  messages: [
+  forum: [
     {
-      id: "msg-1",
-      channelId: "group:ISM-General",
-      senderName: "Б.Түвшинбаяр",
-      senderEmail: "tuvshin@ufe.edu.mn",
-      senderRole: "buddy",
-      text: "Сайн байцгаана уу! DBM121 болон APF221 дээр асуух зүйл байвал энд эсвэл хүсэлтээр бичээрэй.",
-      createdAt: "2026-12-07T03:00:00.000Z",
+      id: "fp-1",
+      board: "courses",
+      title: "APF221 бие даалт 2: рекурсийн бодлогыг яаж эхлэх вэ?",
+      body: "Ханойн цамхгийн бодлого дээр гацчихлаа. Суурь тохиолдлоо зөв бичсэн мэт боловч stack overflow гараад байна. Хэн нэгэн ерөнхий санааг нь тайлбарлаж өгөөч.",
+      authorId: "u-student-2", authorName: "М.Сарнай",
+      votes: { "u-student-1": 1, "u-buddy-tuvshin": 1, "u-buddy-nomin": 1 },
+      comments: [
+        { id: "fc-1", authorId: "u-buddy-tuvshin", authorName: "Б.Түвшинбаяр", createdAt: "2026-12-07T05:10:00.000Z",
+          body: "n == 0 үед шууд return хийж байгаа эсэхээ шалгаарай. Дараа нь n-1 дискийг туслах шон руу, том дискийг зорилтот шон руу, n-1 дискийг дахин зорилтот шон руу зөөнө. Гурван алхам л байгаа.",
+          votes: { "u-student-2": 1, "u-student-1": 1 } },
+        { id: "fc-2", parentId: "fc-1", authorId: "u-student-2", authorName: "М.Сарнай", createdAt: "2026-12-07T05:30:00.000Z",
+          body: "Баярлалаа! Суурь тохиолдолд n == 1 гэж бичсэн байсан нь асуудал байж.", votes: { "u-buddy-tuvshin": 1 } },
+      ],
+      createdAt: "2026-12-07T04:40:00.000Z",
     },
     {
-      id: "msg-2",
-      channelId: "group:ISM221",
-      senderName: "Э.Номин-Эрдэнэ",
-      senderEmail: "b23fa1042@ufe.edu.mn",
-      senderRole: "buddy",
-      text: "ISM221-ийн бие даалт дээр бизнес процесс диаграмм зурах жишээ хэрэгтэй хүн байна уу?",
-      createdAt: "2026-12-07T04:30:00.000Z",
+      id: "fp-2",
+      board: "setup",
+      title: "Mac M-чип дээр SQL Server ажиллуулах арга (DBM121)",
+      body: "DBM121-д SQL Server хэрэгтэй, гэхдээ Apple Silicon дээр шууд суудаггүй. Би Docker дээр Azure SQL Edge ажиллуулаад Azure Data Studio-гоор холбогдож байна. Алхам алхмаар бичсэн тэмдэглэлээ доор хуваалцлаа.\n\n1. Docker Desktop суулгах\n2. docker run -e ACCEPT_EULA=1 -e MSSQL_SA_PASSWORD=... -p 1433:1433 mcr.microsoft.com/azure-sql-edge\n3. Azure Data Studio-гоор localhost,1433 руу холбогдох",
+      authorId: "u-buddy-tuvshin", authorName: "Б.Түвшинбаяр",
+      votes: { "u-student-1": 1, "u-student-2": 1, "u-buddy-nomin": 1, "u-admin": 1 },
+      comments: [
+        { id: "fc-3", authorId: "u-student-1", authorName: "Б.Тэмүүжин", createdAt: "2026-12-06T10:00:00.000Z",
+          body: "Linux дээр ч яг адилхан ажиллаж байна. Маш хэрэгтэй пост!", votes: { "u-buddy-tuvshin": 1 } },
+      ],
+      createdAt: "2026-12-06T08:15:00.000Z",
+    },
+    {
+      id: "fp-3",
+      board: "teams",
+      title: "ISM хакатонд баг хайж байна: frontend хүн хэрэгтэй",
+      body: "Бид 3 хүнтэй баг, backend ба өгөгдлийн хэсэг бэлэн. React эсвэл Next.js мэддэг 1-2 хүн хайж байна. Сонирхвол коммент үлдээгээрэй.",
+      authorId: "u-student-1", authorName: "Б.Тэмүүжин",
+      votes: { "u-student-2": 1, "u-buddy-nomin": 1 },
+      comments: [
+        { id: "fc-4", authorId: "u-buddy-nomin", authorName: "Э.Номин-Эрдэнэ", createdAt: "2026-12-07T02:20:00.000Z",
+          body: "Figma дээр UI дизайн хийж өгч чадна. Frontend-ийн хувьд HTML/CSS мэднэ.", votes: { "u-student-1": 1 } },
+      ],
+      createdAt: "2026-12-07T01:00:00.000Z",
+    },
+    {
+      id: "fp-4",
+      board: "career",
+      title: "Анхны дадлагын ярилцлагад юу асуудаг вэ?",
+      body: "Дараа долоо хоногт Junior Data & BI дадлагын ярилцлагатай. SQL-ийн ямар түвшний асуулт асуудаг талаар туршлагатай хүмүүс хуваалцаач.",
+      authorId: "u-buddy-nomin", authorName: "Э.Номин-Эрдэнэ",
+      votes: { "u-buddy-tuvshin": 1, "u-student-2": 1 },
+      comments: [
+        { id: "fc-5", authorId: "u-buddy-tuvshin", authorName: "Б.Түвшинбаяр", createdAt: "2026-12-05T13:00:00.000Z",
+          body: "JOIN, GROUP BY, window function (ROW_NUMBER) их асуудаг. Мөн өмнө хийсэн төслөө товч танилцуулахад бэлдээрэй.", votes: { "u-buddy-nomin": 1, "u-student-1": 1 } },
+      ],
+      createdAt: "2026-12-05T11:30:00.000Z",
+    },
+    {
+      id: "fp-5",
+      board: "general",
+      title: "B байрны номын санд оройн цагаар хамт хичээллэх хүн байна уу?",
+      body: "Шалгалтын өмнө Даваа–Пүрэв 18:00-20:00 цагт хамт давтах хүмүүсийг урьж байна. Ямар ч курс байж болно.",
+      authorId: "u-student-2", authorName: "М.Сарнай",
+      votes: { "u-student-1": 1 },
+      comments: [],
+      createdAt: "2026-12-04T09:00:00.000Z",
+    },
+    {
+      id: "fp-6",
+      board: "courses",
+      title: "ISM221: BPMN диаграммын жишээ материал",
+      body: "Бизнес процессын диаграмм зурахад тусалсан үнэгүй эх сурвалжууд: bpmn.io (онлайн зурагч), Camunda-ийн BPMN tutorial. Өөр сайн материал мэдэх бол нэмээрэй.",
+      authorId: "u-buddy-nomin", authorName: "Э.Номин-Эрдэнэ",
+      votes: { "u-student-1": 1, "u-student-2": 1, "u-buddy-tuvshin": -1 },
+      comments: [],
+      createdAt: "2026-12-03T07:45:00.000Z",
     },
   ],
   projects: [

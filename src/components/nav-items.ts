@@ -15,7 +15,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/mentors", label: "Зөвлөх Buddy", icon: "faculty", roles: ["student", "admin"] },
   { href: "/requests", label: "Хүсэлтүүд", icon: "inbox", roles: ["student", "buddy", "admin"] },
   { href: "/match", label: "Buddy", icon: "people", roles: ["student", "buddy"] },
-  { href: "/chat", label: "Чат & бүлэг", icon: "chat", roles: ["student", "buddy", "professor", "admin"] },
+  { href: "/forum", label: "Форум", icon: "chat", roles: ["guest", "student", "buddy", "professor", "admin"] },
   { href: "/internships", label: "Дадлага", icon: "briefcase", roles: ["buddy", "admin"] },
   { href: "/projects", label: "Төслийн сан", icon: "folders", roles: ["professor", "student", "admin"] },
   { href: "/admin", label: "Админ самбар", icon: "shield", roles: ["admin"] },

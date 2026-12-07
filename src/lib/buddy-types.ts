@@ -12,4 +12,4 @@ export interface BuddyCard {
   bio: string; goal: string;
 }
 export interface BuddyProfileView extends BuddyCard { userId?: string; email: string }
-export interface BuddyMatchView { id: string; createdAt: string; profile: BuddyCard; email: string; chatId?: string }
+export interface BuddyMatchView { id: string; createdAt: string; profile: BuddyCard; email: string }

@@ -13,7 +13,7 @@ The interface is in Mongolian. Built with Next.js 16, React 19, Tailwind CSS 4 a
 | Buddy mentors | `/mentors` | Students who did well in a course and can help. Grades and skills are shown separately | Students, admin |
 | Requests | `/requests` | Ask a Buddy for help, track the request, leave a 1–5 star rating | Students, Buddies, admin |
 | Buddy matching | `/match` | Swipe through student profiles to find study, project or thesis partners. A match happens when both like each other | Students, Buddies |
-| Chat | `/chat` | Private messages and group chats. Contacts are found by typing their email (autocomplete); the full user list is never shown | Signed-in users |
+| Forum | `/forum` | Reddit-style boards (general, course questions, software setup, teams, careers). Posts and threaded comments with up/down votes; sort by hot, new or top | Everyone reads; signed-in users post |
 | Internships | `/internships` | Internship openings, each with a minimum Buddy rating | Buddies, admin |
 | Project bank | `/projects` | Students post course projects they want to build for real; teachers review them | Students, teachers, admin |
 | Admin | `/admin` | Approve Buddy applications, edit content, handle feedback tickets | Admin |
@@ -76,7 +76,7 @@ In demo mode, the Buddy profiles of Б.Тэмүүжин and Б.Түвшинба�
 The app stores everything in one JSON file. On Vercel that file lives in temporary storage, and each server instance has its own copy:
 
 - Sign-in and registration work across instances (the user is carried in a signed cookie).
-- Other changes (matches, messages, projects, requests) may not appear if a later request reaches a different instance, and everything resets to the seed data after a redeploy or a quiet period.
+- Other changes (matches, forum posts, projects, requests) may not appear if a later request reaches a different instance, and everything resets to the seed data after a redeploy or a quiet period.
 
 For data that persists, replace the read and write functions in `src/lib/db.ts` with a real database (for example Vercel Postgres or Upstash Redis). The rest of the app does not need to change.
 

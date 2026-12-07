@@ -85,8 +85,7 @@ export function matchView(db: Database, match: BuddyMatch, ownId: string): Buddy
   const otherId = match.studentAId === ownId ? match.studentBId : match.studentBId === ownId ? match.studentAId : null;
   const target = db.studyProfiles.find((profile) => profile.id === otherId);
   if (!target) return null;
-  const account = db.users.find((user) => belongsTo(target, user));
-  return { id: match.id, createdAt: match.createdAt, profile: profileCard(target), email: target.email, chatId: account?.id };
+  return { id: match.id, createdAt: match.createdAt, profile: profileCard(target), email: target.email };
 }
 
 export function removeProfile(db: Database, profile: StudyProfile) {

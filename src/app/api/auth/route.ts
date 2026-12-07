@@ -6,7 +6,7 @@ import { hashPassword, isPasswordHash, verifyPassword } from "@/lib/password";
 import { endSession, getSessionFromCookie, startPublicDemoSession, startSession } from "@/lib/session";
 
 export async function GET() {
-  // No user directory here on purpose: chat looks people up by email via /api/users/lookup.
+  // No user directory here on purpose (privacy).
   const user = await getSessionFromCookie();
   return NextResponse.json({ user });
 }

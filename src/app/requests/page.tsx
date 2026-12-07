@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notify } from "@/components/portal-feedback";
 import { requestTransitions } from "@/lib/request-status";
 import { PageHeader } from "@/components/ui";
+import { StarPicker, Stars } from "@/components/stars";
 import { useEffect, useState } from "react";
 import type { HelpRequest, RequestStatus, SessionUser } from "@/lib/db";
 
@@ -187,26 +188,14 @@ export default function RequestsPage() {
 
                 {r.feedback && (
                   <div className="rounded border border-amber-500/25 bg-amber-50/50 px-3 py-2 text-xs dark:bg-amber-950/20">
-                    <span className="font-semibold text-amber-700 dark:text-amber-300">
-                      ★ {r.feedback.rating}/5 Үнэлгээ:
-                    </span>{" "}
-                    <span className="text-zinc-700 dark:text-zinc-300">{r.feedback.comment || "Сэтгэгдэл үлдээсэн"}</span>
+                    <Stars value={r.feedback.rating} size="sm" showValue={false} />
+                    <p className="mt-1 text-zinc-700 dark:text-zinc-300">{r.feedback.comment || "Сэтгэгдэл үлдээсэн"}</p>
                   </div>
                 )}
 
                 {canGiveFeedback && (
                   <div className="flex flex-col gap-2 rounded-md border border-dashed border-ufe-blue/30 bg-ufe-blue/[.02] p-3 sm:flex-row sm:items-center dark:border-white/20">
-                    <select
-                      value={fbRating[r.id] ?? 5}
-                      onChange={(e) => setFbRating((p) => ({ ...p, [r.id]: Number(e.target.value) }))}
-                      className="rounded border border-black/15 bg-surface px-2 py-1 text-xs dark:border-white/20"
-                    >
-                      {[5, 4, 3, 2, 1].map((n) => (
-                        <option key={n} value={n}>
-                          ★ {n}/5
-                        </option>
-                      ))}
-                    </select>
+                    <StarPicker value={fbRating[r.id] ?? 5} onChange={(n) => setFbRating((p) => ({ ...p, [r.id]: n }))} />
                     <input
                       type="text"
                       value={fbComment[r.id] ?? ""}

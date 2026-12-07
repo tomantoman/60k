@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { PortalHero } from "@/components/portal-hero";
 import { Tag } from "@/components/ui";
+import { StarBadge, Stars } from "@/components/stars";
 import { useEffect, useState } from "react";
 import type { InternshipListing, SessionUser } from "@/lib/db";
 
@@ -64,8 +65,8 @@ export default function InternshipsPage() {
       <PortalHero title="Дадлага" photo="/internship-team.jpg" summary="Buddy оюутнуудад нээлттэй ажлын туршлага." />
 
       {user?.role === "buddy" ? (
-        <div className="rounded-lg border border-ufe-blue/25 bg-ufe-blue/5 p-4 text-sm dark:border-white/15 dark:bg-white/5">
-          Таны одоогийн Buddy үнэлгээ: <strong className="text-ufe-blue dark:text-ufe-yellow">★ {myRating}/5</strong>
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-ufe-blue/25 bg-ufe-blue/5 p-4 text-sm dark:border-white/15 dark:bg-white/5">
+          Таны одоогийн Buddy үнэлгээ: <Stars value={myRating} size="lg" />
         </div>
       ) : (
         <div className="rounded-lg border border-dashed border-black/20 p-4 text-xs text-zinc-600 dark:border-white/20 dark:text-zinc-400">
@@ -87,7 +88,11 @@ export default function InternshipsPage() {
             <article key={item.id} className="portal-panel portal-tile flex flex-col gap-3">
               <div className="flex items-start justify-between gap-2">
                 <span className="portal-glyph"><Icon name="briefcase" /></span>
-                <span className="rounded-md bg-(--pale-gold) px-2 py-1 text-xs font-semibold">★ {item.minRating}+</span>
+                <span className="flex flex-col items-end gap-1 text-[11px] text-(--muted)">
+                  <StarBadge value={item.minRating} suffix="+" />
+                  {user?.role === "buddy" && (eligible ? <span className="font-semibold text-green-700 dark:text-green-400">✓ Шаардлага хангасан</span>
+                    : <span>{(item.minRating - myRating).toFixed(1)} оноо дутуу</span>)}
+                </span>
               </div>
               <div>
                 <h2 className="font-bold">{item.role}</h2>

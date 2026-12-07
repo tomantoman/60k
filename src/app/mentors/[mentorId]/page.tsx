@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { RequestButton } from "@/components/request-modal";
+import { Stars } from "@/components/stars";
 import { Card, PageHeader, Section, Tag } from "@/components/ui";
 import { getBuddyRatings } from "@/lib/db";
 import { getCoursesByIds, getMentor, getMentors } from "@/lib/queries";
@@ -44,8 +45,9 @@ async function MentorDetails({ params }: Pick<PageProps<"/mentors/[mentorId]">, 
         <div className="flex-1">
           <PageHeader
             title={mentor.name}
-            subtitle={`${mentor.program} · ${mentor.year}-р курс${ratingInfo ? ` · ★ ${ratingInfo.avg}/5 (${ratingInfo.count} үнэлгээ)` : ""}`}
+            subtitle={`${mentor.program} · ${mentor.year}-р курс`}
           />
+          {ratingInfo && <div className="-mt-5 mb-6"><Stars value={ratingInfo.avg} count={ratingInfo.count} size="lg" /></div>}
         </div>
         <RequestButton
           mentorId={mentor.id}
@@ -116,8 +118,8 @@ async function MentorDetails({ params }: Pick<PageProps<"/mentors/[mentorId]">, 
           <div className="divide-y divide-black/10 rounded-lg border border-black/10 bg-surface dark:divide-white/10 dark:border-white/15">
             {ratingInfo.feedbacks.map((fb, idx) => (
               <div key={idx} className="p-4 text-sm">
-                <span className="font-semibold text-amber-700 dark:text-amber-300">★ {fb.rating}/5</span>{" "}
-                <span className="text-zinc-700 dark:text-zinc-300">{fb.comment}</span>
+                <Stars value={fb.rating} size="sm" showValue={false} />
+                <p className="mt-1 text-zinc-700 dark:text-zinc-300">{fb.comment}</p>
               </div>
             ))}
           </div>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Course, Mentor } from "@/lib/types";
-import { Icon } from "./icon";
+import { StarBadge } from "./stars";
 import { RequestButton } from "./request-modal";
 import { Tag } from "./ui";
 
@@ -25,9 +25,7 @@ export function MentorCard({ mentor, courses, rating }: { mentor: Mentor; course
           <Link href={`/mentors/${mentor.id}`} className="font-bold hover:underline">{mentor.name}</Link>
           <p className="text-xs text-(--muted)">{mentor.program} · {mentor.year}-р курс</p>
         </div>
-        {rating && <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-(--pale-gold) px-2 py-1 text-xs font-bold" aria-label={`${rating.avg}/5 · ${rating.count} үнэлгээ`}>
-          <Icon name="star" className="size-3.5" />{rating.avg}
-        </span>}
+        {rating && <StarBadge value={rating.avg} count={rating.count} />}
       </div>
       <div className="flex flex-wrap gap-1.5">
         {mentor.skills.map((skill) => <Tag key={skill.name}>{skill.name} · {skill.level}/5</Tag>)}

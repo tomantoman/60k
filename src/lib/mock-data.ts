@@ -415,7 +415,7 @@ export const courses: Course[] = [
 export const professors: Professor[] = [
   {
     id: "p-saranchimeg",
-    name: "Н.САРАНЧИМЭГ",
+    name: "Н.Саранчимэг",
     title: "Тэнхимийн эрхлэгч",
     department: DEPT,
     email: "saranchimeg.n@ufe.edu.mn",
@@ -430,7 +430,7 @@ export const professors: Professor[] = [
   },
   {
     id: "p-erdenetsetseg",
-    name: "Г.ЭРДЭНЭЦЭЦЭГ",
+    name: "Г.Эрдэнэцэцэг",
     title: "Ахлах багш",
     department: DEPT,
     email: "erdenetsetseg.g@ufe.edu.mn",
@@ -465,7 +465,7 @@ export const professors: Professor[] = [
   },
   {
     id: "p-khulan",
-    name: "Д.ХУЛАН",
+    name: "Д.Хулан",
     title: "Ахлах багш",
     department: DEPT,
     email: "khulan.d@ufe.edu.mn",
@@ -480,7 +480,7 @@ export const professors: Professor[] = [
   },
   {
     id: "p-ankhtuya",
-    name: "Д.АНХТУЯА",
+    name: "Д.Анхтуяа",
     title: "Дэд профессор",
     department: DEPT,
     email: "ankhtuya.d@ufe.edu.mn",
@@ -498,7 +498,7 @@ export const professors: Professor[] = [
   },
   {
     id: "p-erdenesaikhan",
-    name: "Л.ЭРДЭНЭСАЙХАН",
+    name: "Л.Эрдэнэсайхан",
     title: "Ахлах багш",
     department: DEPT,
     email: "erdenesaikhan.l@ufe.edu.mn",
@@ -516,7 +516,7 @@ export const professors: Professor[] = [
   },
   {
     id: "p-gerelttsolmon",
-    name: "Б.ГЭРЭЛТЦОЛМОН",
+    name: "Б.Гэрэлтцолмон",
     title: "Багш",
     department: DEPT,
     email: "gerelttsolmon.b@ufe.edu.mn",
@@ -530,7 +530,7 @@ export const professors: Professor[] = [
   },
   {
     id: "p-khugjilt",
-    name: "Н.ХӨГЖИЛТ",
+    name: "Н.Хөгжилт",
     title: "Багш",
     department: DEPT,
     email: "hugejiletu.n@ufe.edu.mn",
@@ -547,7 +547,7 @@ export const professors: Professor[] = [
   },
   {
     id: "p-byambabayar",
-    name: "А.БЯМБАБАЯР",
+    name: "А.Бямбабаяр",
     title: "Дадлагажигч багш",
     department: DEPT,
     email: "byambabayar.a@ufe.edu.mn",
@@ -561,7 +561,7 @@ export const professors: Professor[] = [
   },
   {
     id: "p-ganbold",
-    name: "Ш.ГАНБОЛД",
+    name: "Ш.Ганболд",
     title: "Зөвлөх багш",
     department: DEPT,
     email: "ganbold.sh@ufe.edu.mn",
@@ -576,7 +576,7 @@ export const professors: Professor[] = [
   },
   {
     id: "p-gundegmaa",
-    name: "Ц.ГҮНДЭГМАА",
+    name: "Ц.Гүндэгмаа",
     title: "Ахлах багш",
     department: DEPT,
     email: "gundegmaa.ts@ufe.edu.mn",
@@ -591,7 +591,7 @@ export const professors: Professor[] = [
   },
   {
     id: "p-batorgil",
-    name: "Б.БАТ-ОРГИЛ",
+    name: "Б.Бат-Оргил",
     title: "Ахлах багш",
     department: DEPT,
     email: "bat-orgil.b@ufe.edu.mn",

@@ -221,7 +221,7 @@ const INITIAL_DB: DbSchema = {
     },
     {
       id: "u-prof-erdenetsetseg",
-      name: "Г.ЭРДЭНЭЦЭЦЭГ",
+      name: "Г.Эрдэнэцэцэг",
       email: "erdenetsetseg.g@ufe.edu.mn",
       password: "1234",
       role: "professor",
@@ -230,7 +230,7 @@ const INITIAL_DB: DbSchema = {
     },
     {
       id: "u-prof-erdenesaikhan",
-      name: "Л.ЭРДЭНЭСАЙХАН",
+      name: "Л.Эрдэнэсайхан",
       email: "erdenesaikhan.l@ufe.edu.mn",
       password: "1234",
       role: "professor",

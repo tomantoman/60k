@@ -9,7 +9,7 @@ const QUICK_DEMOS: { label: string; email: string; role: string }[] = [
   { label: "Э.Цогт-Очир", email: "b25fa1789@ufe.edu.mn", role: "Оюутан" },
   { label: "Б.Түвшинбаяр", email: "tuvshin@ufe.edu.mn", role: "Buddy" },
   { label: "Э.Номин-Эрдэнэ", email: "b23fa1042@ufe.edu.mn", role: "Buddy" },
-  { label: "Г.ЭРДЭНЭЦЭЦЭГ", email: "erdenetsetseg.g@ufe.edu.mn", role: "Багш" },
+  { label: "Г.Эрдэнэцэцэг", email: "erdenetsetseg.g@ufe.edu.mn", role: "Багш" },
   { label: "ISMD Админ", email: "admin@ufe.edu.mn", role: "Админ" },
 ];
 

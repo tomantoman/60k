@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { readBody } from "@/lib/api-input";
 import { belongsTo, getBuddyActivity, isStudent, matchView, parseBuddy, profileCard, profileView, removeProfile, saveProfile } from "@/lib/buddy";
 import { readDb, writeDb, type BuddyActivity } from "@/lib/db";
+import { isDemoDeployment } from "@/lib/demo-mode";
 import { getSessionFromCookie } from "@/lib/session";
 
 function matchedIds(activity: BuddyActivity, ownId: string) {
@@ -52,7 +53,13 @@ export async function POST(req: Request) {
     if (!activity.likes.some((like) => like.fromId === own.id && like.toId === target.id)) {
       activity.likes.push({ id: randomUUID(), fromId: own.id, toId: target.id, createdAt });
     }
-    if (!matchedIds(activity, own.id).has(target.id) &&activity.likes.some((like) => like.fromId === target.id && like.toId === own.id)) {
+    // Demo mode: the premade demo profiles like back at once, so the match is created in this
+    // same request (reliable even when Vercel spreads requests over several instances).
+    if (isDemoDeployment() && target.id.startsWith("demo-buddy-") &&
+        !activity.likes.some((like) => like.fromId === target.id && like.toId === own.id)) {
+      activity.likes.push({ id: randomUUID(), fromId: target.id, toId: own.id, createdAt });
+    }
+    if (!matchedIds(activity, own.id).has(target.id) && activity.likes.some((like) => like.fromId === target.id && like.toId === own.id)) {
       match = { id: randomUUID(), studentAId: own.id, studentBId: target.id, createdAt };
       activity.matches.push(match);
     }

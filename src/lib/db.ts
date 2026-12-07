@@ -433,7 +433,7 @@ export async function readPersistedDb(): Promise<DbSchema> {
       for (const sample of samples) {
         const account = initial.users.find((user) => user.id === sample.userId);
         if (!account) continue;
-        initial.studyProfiles.unshift({ ...sample, id: "demo-buddy-" + account.id, email: account.email, year: account.year ?? 2, age: 19,
+        initial.studyProfiles.unshift({ ...sample, name: account.name, id: "demo-buddy-" + account.id, email: account.email, year: account.year ?? 2, age: 19,
           group: "ISM-A", program: "ISM", courses: ["ISM221"], studyStyle: "Багаар суралцах", bio: "Хичээлийн сэдвээ багаар давтах дуртай.",
           goal: "Сургалтын төсөл дээр хамтарч ажиллах" });
       }

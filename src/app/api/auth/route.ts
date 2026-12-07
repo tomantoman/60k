@@ -5,21 +5,9 @@ import { isDemoDeployment, isDemoLoginEnabled } from "@/lib/demo-mode";
 import { hashPassword, isPasswordHash, verifyPassword } from "@/lib/password";
 import { endSession, getSessionFromCookie, startPublicDemoSession, startSession } from "@/lib/session";
 
-export async function GET(req: Request) {
-  const url = new URL(req.url);
-  const suggest = url.searchParams.get("suggest");
+export async function GET() {
+  // No user directory here on purpose: chat looks people up by email via /api/users/lookup.
   const user = await getSessionFromCookie();
-
-  if (suggest === "1" && user) {
-    const db = await readDb();
-    const directory = db.users.map((u) => ({
-      id: u.id,
-      name: u.name,
-      role: u.role,
-    }));
-    return NextResponse.json({ user, directory });
-  }
-
   return NextResponse.json({ user });
 }
 

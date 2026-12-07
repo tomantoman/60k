@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { EmailPicker, type PickedUser } from "@/components/email-picker";
 import { PortalDialog } from "@/components/portal-dialog";
 import { notify } from "@/components/portal-feedback";
 import { Icon } from "@/components/icon";
@@ -20,13 +21,11 @@ function directChannel(user: SessionUser, person: Person) {
 
 export default function ChatPage() {
   const [user, setUser] = useState<SessionUser | null>();
-  const [directory, setDirectory] = useState<Person[]>([]);
   const [data, setData] = useState<Chat>(EMPTY);
   const [channel, setChannel] = useState<Channel>();
   const [leaving, setLeaving] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [invites, setInvites] = useState<string[]>([]);
-  const [search, setSearch] = useState("");
+  const [invites, setInvites] = useState<PickedUser[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,15 +33,17 @@ export default function ChatPage() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/auth?suggest=1").then(async (res) => {
+    fetch("/api/auth").then(async (res) => {
       if (!res.ok) throw new Error();
-      const auth = await res.json() as { user: SessionUser | null; directory?: Person[] };
+      const auth = await res.json() as { user: SessionUser | null };
       if (!active) return;
-      const people = (auth.directory ?? []).filter((person) => person.id !== auth.user?.id);
-      setUser(auth.user); setDirectory(people);
+      setUser(auth.user);
+      // Opened from a Buddy match ("Чат" button): look up just that one person.
       const peerId = new URLSearchParams(window.location.search).get("peer");
-      const peer = people.find((person) => person.id === peerId);
-      if (peer && auth.user) setChannel(directChannel(auth.user, peer));
+      if (!peerId || !auth.user) return;
+      const lookup = await fetch("/api/users/lookup?id=" + encodeURIComponent(peerId));
+      const { users } = lookup.ok ? await lookup.json() as { users: Person[] } : { users: [] };
+      if (active && users[0]) setChannel(directChannel(auth.user, users[0]));
     }).catch(() => { if (active) setError("Чат ачаалахад алдаа гарлаа."); });
     return () => { active = false; };
   }, []);
@@ -84,7 +85,7 @@ export default function ChatPage() {
     event.preventDefault(); setBusy(true); setError("");
     const form = new FormData(event.currentTarget);
     try {
-      const result = await action({ action: "createGroup", name: form.get("name"), memberIds: invites });
+      const result = await action({ action: "createGroup", name: form.get("name"), memberIds: invites.map((person) => person.id) });
       notify("Бүлэг үүслээ.");
       select(result.group); setCreating(false); setInvites([]);
       refresh((value) => value + 1);
@@ -114,7 +115,6 @@ export default function ChatPage() {
     finally { setBusy(false); }
   }
 
-  const matches = directory.filter((person) => person.name.toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <>
       <PageHeader title="Чат & бүлэг" />
@@ -124,35 +124,31 @@ export default function ChatPage() {
       {user && (
         <div className="grid gap-4 lg:grid-cols-[minmax(14rem,.75fr)_minmax(0,1.75fr)]">
           <aside className="portal-panel space-y-4 p-4">
-            <button type="button" className="portal-small-button" onClick={() => { setCreating(!creating); setSearch(""); }}>
+            <button type="button" className="portal-small-button" onClick={() => { setCreating(!creating); setInvites([]); }}>
               {creating ? "Хаах" : "+ Бүлэг үүсгэх"}
             </button>
             {creating ? (
               <form className="space-y-3" onSubmit={create}>
                 <label className="portal-field">Бүлгийн нэр <input name="name" required maxLength={60} /></label>
-                <label className="portal-field">Гишүүн хайх <input value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-                <fieldset className="max-h-52 space-y-2 overflow-auto">
-                  <legend className="mb-1 text-xs text-(--muted)">Сонгосон гишүүд: {invites.length}</legend>
-                  {matches.slice(0, 25).map((person) => (
-                    <label className="flex items-center gap-2 text-sm" key={person.id}>
-                      <input type="checkbox" checked={invites.includes(person.id)} disabled={busy}
-                        onChange={(event) => setInvites((previous) => event.target.checked ? [...previous, person.id] : previous.filter((id) => id !== person.id))} />
-                      {person.name}
-                    </label>
-                  ))}
-                </fieldset>
+                <EmailPicker label="Гишүүн нэмэх (имэйлээр)" disabled={busy} exclude={invites.map((person) => person.id)}
+                  onPick={(person) => setInvites((previous) => [...previous, person])} />
+                <div className="space-y-1">
+                  <p className="text-xs text-(--muted)">Сонгосон гишүүд: {invites.length}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {invites.map((person) => (
+                      <span key={person.id} className="inline-flex items-center gap-1 rounded-full bg-black/[.06] px-2.5 py-0.5 text-xs dark:bg-white/10">
+                        {person.name}
+                        <button type="button" aria-label={person.name + " хасах"} disabled={busy}
+                          onClick={() => setInvites((previous) => previous.filter((item) => item.id !== person.id))}>✕</button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
                 <button className="portal-small-button" disabled={busy || !invites.length}>Үүсгэх</button>
               </form>
             ) : (
-              <label className="portal-field">Хувийн чат эхлүүлэх
-                <select className="portal-control" value="" onChange={(event) => {
-                  const peer = directory.find((person) => person.id === event.target.value);
-                  if (peer) select(directChannel(user, peer));
-                }} disabled={busy}>
-                  <option value="">Хүн сонгох</option>
-                  {directory.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-                </select>
-              </label>
+              <EmailPicker label="Хувийн чат эхлүүлэх (имэйлээр)" disabled={busy}
+                onPick={(person) => select(directChannel(user, person))} />
             )}
             <div className="space-y-1 border-t border-(--line) pt-3">
               {[...data.groups, ...data.dmPeers].map((item) => (
